@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, NavLink, Route, Routes, useLocation, Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -8,7 +8,8 @@ import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/700.css";
 import "./styles.css";
 import { AppProvider, useApp } from "./lib/store";
-import { Logo, Toasts } from "./components/ui";
+import { Logo, Modal, Spinner, Toasts } from "./components/ui";
+import { api } from "./lib/api";
 import Landing from "./pages/Landing";
 import SeriesList from "./pages/SeriesList";
 import SeriesWorkspace from "./pages/SeriesWorkspace";
@@ -53,11 +54,65 @@ function StatusPills() {
         <span className="dot" />
         {health.setups.available ? `GRID setups · ${health.setups.games?.toLocaleString()} games` : "GRID setups not built"}
       </span>
+      {health.access.required && (
+        <button
+          className={`pill as-button ${health.access.authorized ? "ok" : "warn"}`}
+          onClick={() => (health.access.authorized ? api.lock().then(() => location.reload()) : window.dispatchEvent(new Event("burnline:access-required")))}
+          title={health.access.authorized ? "Signed in with the judge access token. Click to sign out." : "This deployment keeps GRID-derived data behind an access token."}
+        >
+          <span className="dot" />
+          {health.access.authorized ? "Judge access" : "Enter access token"}
+        </button>
+      )}
       <span className={`pill ${health.ai.available ? "ok" : "off"}`} title={health.ai.reason}>
         <span className="dot" />
         AI briefs {health.ai.available ? "on" : "template only"}
       </span>
     </div>
+  );
+}
+
+/** Token form for hosted deployments: the GRID hackathon data may be shown to judges but not published. */
+function AccessGate() {
+  const { health } = useApp();
+  const [open, setOpen] = useState(false);
+  const [token, setToken] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener("burnline:access-required", show);
+    return () => window.removeEventListener("burnline:access-required", show);
+  }, []);
+  useEffect(() => {
+    if (health?.access.required && health.access.scope === "all" && !health.access.authorized) setOpen(true);
+  }, [health]);
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    try {
+      await api.unlock(token.trim());
+      location.reload();
+    } catch (x) {
+      setErr((x as Error).message);
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal open={open} onClose={() => setOpen(false)}>
+      <h2>Judge access</h2>
+      <p className="muted" style={{ marginTop: 0 }}>
+        Objective setups are built from the official GRID hackathon data, which may be shown to judges but not published. Enter the access token from the submission's testing instructions.
+      </p>
+      <form onSubmit={submit} className="row" style={{ gap: 8 }}>
+        <input className="input" type="password" autoFocus value={token} onChange={(e) => setToken(e.target.value)} placeholder="Access token" aria-label="Access token" style={{ flex: 1 }} />
+        <button className="btn primary" disabled={busy || !token.trim()}>
+          {busy && <Spinner />} Unlock
+        </button>
+      </form>
+      {err && <p className="error-text small" style={{ marginBottom: 0 }}>{err}</p>}
+    </Modal>
   );
 }
 
@@ -78,6 +133,7 @@ function Shell() {
         <div className="spacer" />
         <StatusPills />
       </header>
+      <AccessGate />
       <main className="page">
         <AnimatePresence mode="wait">
           <motion.div key={location.pathname.split("/").slice(0, 3).join("/")} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>

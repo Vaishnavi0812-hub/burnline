@@ -6,6 +6,7 @@ import { loadChampions } from "./ddragon.js";
 import { probeAi } from "./brief.js";
 import { SetupData } from "./setups.js";
 import { ProData } from "./pro.js";
+import { AccessControl, isLoopback } from "./access.js";
 
 const store = new Store(path.join(config.dataDir, "burnline.db"));
 if (store.seedIfEmpty()) console.log("Seeded fictional demo teams and a demo series.");
@@ -37,6 +38,9 @@ console.log(st.available ? `Objective setups: ${st.games} games, ${st.spawns} sp
 const aiOk = await probeAi(config.aiEnabled);
 console.log(`AI briefs: ${aiOk ? "Claude (" + config.aiModel + ")" : "deterministic template (no verified Anthropic credentials)"}`);
 
-const app = await buildApp({ store, catalog, ai: { enabled: config.aiEnabled, model: config.aiModel }, setups, pro, webDist: config.webDist, logger: false });
+const access = new AccessControl({ token: config.accessToken, scope: config.accessScope, publicHost: !isLoopback(config.host) });
+if (access.required) console.log(`Access: token required for ${access.scope === "all" ? "the whole API" : "GRID-derived data"}`);
+else if (!isLoopback(config.host)) console.log("Access: no BURNLINE_ACCESS_TOKEN on a public address, so GRID-derived data is not served (licence).");
+const app = await buildApp({ store, catalog, ai: { enabled: config.aiEnabled, model: config.aiModel }, setups, pro, access, webDist: config.webDist, logger: false });
 await app.listen({ port: config.port, host: config.host });
 console.log(`Burnline API listening on http://${config.host}:${config.port}`);

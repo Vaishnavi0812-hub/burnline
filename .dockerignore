@@ -1,0 +1,17 @@
+# Never ship GRID hackathon data or anything derived from it in an image.
+data/grid
+**/*.zst
+**/*.jsonl
+data/raw
+# Local state and secrets
+data/*.db
+data/*.db-*
+.env
+.env.*
+!.env.example
+# Build and tooling output
+node_modules
+**/node_modules
+apps/web/dist
+.git
+.idea

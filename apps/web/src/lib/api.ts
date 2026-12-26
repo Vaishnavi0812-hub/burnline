@@ -20,6 +20,8 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
+  // Hosted deployments gate GRID-derived data behind a token: ask the shell to show the access form.
+  if (res.status === 401 && data?.needsAccess && typeof window !== "undefined") window.dispatchEvent(new Event("burnline:access-required"));
   if (!res.ok) throw new ApiError(res.status, data?.error ?? `Request failed (${res.status})`);
   return data as T;
 }
@@ -28,6 +30,7 @@ export interface Health {
   ok: boolean;
   ddragon: { version: string; source: "live" | "cache"; champions: number };
   pro: { available: boolean; games?: number };
+  access: AccessStatus;
   setups: { available: boolean; games?: number };
   ai: { available: boolean; reason: string };
 }
@@ -164,6 +167,8 @@ export const api = {
     req<{ matchId: string; tournament: string; date: string; teams: string[]; distinctChampions: number; games: Array<{ game: number; blue: string; red: string; winner: "blue" | "red"; picks: string[] }>; attribution: string; erosion: { series: number; byGame: Array<{ game: number; n: number; meanBurnedComfort: number }> } | null }>("GET", `/api/pro/ledger?team=${encodeURIComponent(team)}`),
   forecast: (seriesId: string) => req<Forecast>("GET", `/api/series/${seriesId}/forecast`),
   proRecords: () => req<ProRecordsResponse>("GET", "/api/pro/records"),
+  unlock: (token: string) => req<AccessStatus>("POST", "/api/access", { token }),
+  lock: () => req<void>("DELETE", "/api/access"),
   proTeams: (q: string) => req<Array<{ name: string; games: number; wins: number; lastPlayed: string; leagues: string[] }>>("GET", `/api/pro/teams?q=${encodeURIComponent(q)}`),
   proImport: (name: string) => req<{ team: Team; dropped: string[]; updated: boolean }>("POST", "/api/pro/import", { name }),
   setupStatus: () => req<SetupStatus>("GET", "/api/setups/status"),
@@ -201,4 +206,11 @@ export interface CounterSetup {
   opponentHistogram: number[];
   options: Array<{ committed: number; takeRate: number; support: number }>;
   validation: { auc: number; logLoss: number; n: number } | null;
+}
+
+export interface AccessStatus {
+  required: boolean;
+  scope: "grid" | "all";
+  authorized: boolean;
+  gridAllowed: boolean;
 }

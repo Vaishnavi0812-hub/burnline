@@ -531,3 +531,6 @@ tr.small-n td { opacity: 0.45; }
 .cb-row.sweet .cb-bar > span { opacity: 1; }
 .cb-row.sweet .mono { color: var(--text-1); font-weight: 600; }
 .seg.sm button { padding: 3px 8px; font-size: 11.5px; }
+.pill.as-button { cursor: pointer; font: inherit; }
+.pill.as-button:hover { border-color: var(--line-strong); }
+.error-text { color: var(--c-bad, #f87171); }

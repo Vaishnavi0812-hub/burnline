@@ -26,6 +26,7 @@ import { makeChampionResolver, type ChampionCatalog } from "./ddragon.js";
 import { aiStatus, buildPacket, generateBrief } from "./brief.js";
 import type { SetupData } from "./setups.js";
 import type { ProData } from "./pro.js";
+import { AccessControl } from "./access.js";
 
 export interface AppDeps {
   store: Store;
@@ -35,6 +36,8 @@ export interface AppDeps {
   setups?: SetupData;
   /** Public pro-match data (Leaguepedia, CC BY-SA) for real rosters and pools (optional). */
   pro?: ProData;
+  /** Token gate for hosted deployments (GRID-derived data must not be public). */
+  access?: AccessControl;
   webDist?: string;
   logger?: boolean;
 }
@@ -121,6 +124,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 1_000_000 });
   const champIds = new Set(catalog.champions.map((c) => c.id));
   const resolveChampion = makeChampionResolver(catalog.champions);
+  const access = deps.access ?? new AccessControl();
+
+  app.addHook("onRequest", async (req, reply) => {
+    const denied = access.check(req);
+    if (denied) return reply.status(denied.status).send(denied.body);
+  });
 
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof HttpError) return reply.status(err.status).send({ error: err.message });
@@ -147,7 +156,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   };
 
   // ---------- meta ----------
-  app.get("/api/health", async () => ({
+  app.get("/api/health", async (req) => ({
     ok: true,
     ddragon: { version: catalog.version, source: catalog.source, champions: catalog.champions.length },
     pro: (() => {
@@ -159,7 +168,21 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       return st?.available ? { available: true, games: st.games } : { available: false };
     })(),
     ai: aiStatus(deps.ai.enabled),
+    access: access.status(req),
   }));
+
+  app.get("/api/access", async (req) => access.status(req));
+  app.post("/api/access", async (req, reply) => {
+    const { token } = parse(z.object({ token: z.string().min(1).max(200) }), req.body);
+    if (!access.required) return access.status(req);
+    if (!access.matches(token)) throw new HttpError(401, "That access token is not valid");
+    access.setCookie(reply, req.protocol === "https");
+    return { required: true, scope: access.scope, authorized: true, gridAllowed: true };
+  });
+  app.delete("/api/access", async (_req, reply) => {
+    access.clearCookie(reply);
+    return reply.status(204).send();
+  });
   app.get("/api/champions", async () => ({ version: catalog.version, champions: catalog.champions }));
 
   // ---------- teams ----------
@@ -326,7 +349,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return teams ? { available: true, teams } : { available: false, teams: [] };
   });
 
-  app.get<{ Params: { id: string } }>("/api/series/:id/brief", async (req) => store.latestBrief(req.params.id));
+  app.get<{ Params: { id: string } }>("/api/series/:id/brief", async (req, reply) => {
+    const b = store.latestBrief(req.params.id) as { packet?: { objectiveSetups?: unknown } } | null;
+    // A brief written with setup findings carries GRID-derived content.
+    if (b?.packet?.objectiveSetups && !access.gridAllowed(req)) return reply.status(401).send({ error: "This brief includes objective-setup findings; access token required", needsAccess: true });
+    return b;
+  });
   app.post<{ Params: { id: string } }>("/api/series/:id/brief", async (req) => {
     const s = getSeriesOr404(req.params.id);
     if (isSeriesOver(s)) throw new HttpError(409, "Series is already decided");
@@ -334,7 +362,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const w = mergeWeights(weights);
     const teams = seriesTeams(s);
     const sim = withSimulation ? simulateSeries(s, teams, w, [...champIds], { iterations: 150 }) : undefined;
-    const macro = seriesMacro(s);
+    const macro = access.gridAllowed(req) ? seriesMacro(s) : null;
     const packet = buildPacket(s, teams, catalog.champions, w, sim, macro ?? undefined);
     const brief = await generateBrief(packet, deps.ai);
     store.saveBrief(s.id, brief.gameNumber, { ...brief, packet });

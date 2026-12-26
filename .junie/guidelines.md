@@ -42,7 +42,7 @@ Read this before changing code.
    - copies of `meta/`;
    - anything in `data/grid/`.
 
-   Check `git diff --cached --name-only` before every commit. GRID data must not be hosted publicly.
+   Check `git diff --cached --name-only` before every commit. GRID data must not be hosted publicly. `apps/server/src/access.ts` enforces this: keep every new GRID-derived route under `/api/setups/` or `/api/series/:id/setups`, so the token gate and the fail-closed rule cover it.
 3. **No look-ahead.** Models are validated on later games than they are trained on. Features for a game may only use games played before it (`DraftIndex.advance`).
 4. **The engine is deterministic and pure.** Randomness only comes from seeded PRNGs.
 5. **Draft rules live only in `draft.ts`.**

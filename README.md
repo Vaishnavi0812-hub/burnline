@@ -67,6 +67,8 @@ npm run grid:build           # extract + profile + xObj fit, a few minutes
 
 **Production:** `npm run build && npm start` serves the web app and API from one process on `:8787`.
 
+**Hosted judge demo:** a `Dockerfile` that never contains GRID data, plus an access-token gate so GRID-derived screens are visible only to judges. The server refuses that data on a public address with no token set. See [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Architecture
 
 ```mermaid
@@ -118,7 +120,7 @@ npm run typecheck    # strict TypeScript (noUncheckedIndexedAccess) across engin
 * Setups are measured, not causal. A low "ready at spawn" rate can be a choice, for example trading the objective for a tower elsewhere. Burnline shows the trade (absent roles, concede rate) but doesn't judge it.
 * The draft model reads roles from the final role assignment, so flex picks carry slight hindsight. Patches are only absorbed through 30–45 day windows.
 * The GRID data covers LCK, LEC, LTA and LCS. LPL and other regions have draft data but no setup data.
-* This is a single-workspace app with no authentication. Deploy it behind your organisation's access control.
+* There are no per-user accounts. Access is a single shared token (see [DEPLOY.md](docs/DEPLOY.md)), which suits one coaching staff or a judging panel.
 
 ## Legal
 
