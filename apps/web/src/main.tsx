@@ -14,6 +14,7 @@ import SeriesList from "./pages/SeriesList";
 import SeriesWorkspace from "./pages/SeriesWorkspace";
 import Teams from "./pages/Teams";
 import TeamEditor from "./pages/TeamEditor";
+import Setups from "./pages/Setups";
 
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: Error | null }> {
   state = { error: null as Error | null };
@@ -67,6 +68,7 @@ function Shell() {
         </Link>
         <nav className="nav" aria-label="Main">
           <NavLink to="/series">Series</NavLink>
+          <NavLink to="/setups">Setups</NavLink>
           <NavLink to="/teams">Teams</NavLink>
         </nav>
         <div className="spacer" />
@@ -80,6 +82,7 @@ function Shell() {
               <Route path="/" element={<Landing />} />
               <Route path="/series" element={<SeriesList />} />
               <Route path="/series/:id" element={<SeriesWorkspace />} />
+              <Route path="/setups" element={<Setups />} />
               <Route path="/teams" element={<Teams />} />
               <Route path="/teams/new" element={<TeamEditor />} />
               <Route path="/teams/:id" element={<TeamEditor />} />

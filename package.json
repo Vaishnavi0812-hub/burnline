@@ -3,13 +3,21 @@
   "private": true,
   "version": "0.1.0",
   "description": "Burnline: Fearless Draft series strategist for League of Legends coaching staffs",
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "dev": "concurrently -n server,web -c cyan,magenta \"npm run dev -w @burnline/server\" \"npm run dev -w @burnline/web\"",
     "build": "npm run build -w @burnline/web",
     "start": "npm run start -w @burnline/server",
     "test": "vitest run",
-    "typecheck": "tsc -p packages/engine && tsc -p apps/server && tsc -p apps/web"
+    "typecheck": "tsc -p packages/engine && tsc -p apps/server && tsc -p apps/web",
+    "grid:extract": "tsx tools/grid/extract.ts",
+    "grid:setups": "tsx tools/grid/build-setups.ts",
+    "grid:build": "tsx tools/grid/extract.ts && tsx tools/grid/build-setups.ts",
+    "pro:fetch": "tsx tools/leaguepedia/fetch.ts",
+    "pro:compile": "tsx tools/leaguepedia/compile.ts"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",

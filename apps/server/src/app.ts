@@ -25,12 +25,15 @@ import { Store } from "./db.js";
 import { makeChampionResolver, type ChampionCatalog } from "./ddragon.js";
 import { GridClient, GridError } from "./grid.js";
 import { aiStatus, buildPacket, generateBrief } from "./brief.js";
+import type { SetupData } from "./setups.js";
 
 export interface AppDeps {
   store: Store;
   catalog: ChampionCatalog;
   grid: GridClient;
   ai: { enabled: boolean; model: string };
+  /** Objective-setup scouting from the local, licensed GRID data (optional). */
+  setups?: SetupData;
   webDist?: string;
   logger?: boolean;
 }
@@ -320,6 +323,36 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.post("/api/grid/import", async (req) => {
     const { gridTeamId, seriesCount } = parse(z.object({ gridTeamId: z.string().min(1), seriesCount: z.number().int().min(1).max(30).default(10) }), req.body);
     return grid.importTeam(gridTeamId, seriesCount, resolveChampion);
+  });
+
+  // ---------- objective setups (local GRID data) ----------
+  const setups = deps.setups;
+  const needSetups = () => {
+    const st = setups?.status();
+    if (!setups || !st?.available) throw new HttpError(503, (st && "reason" in st ? st.reason : "Objective-setup data is not configured.") as string);
+    return setups;
+  };
+  const KindZ = z.enum(["grubs", "dragon", "herald", "atakhan", "baron", "elder"]);
+  app.get("/api/setups/status", async () => setups?.status() ?? { available: false, reason: "Objective-setup data is not configured.", howTo: [] });
+  app.get("/api/setups/teams", async () => needSetups().teams());
+  app.get<{ Params: { id: string } }>("/api/setups/teams/:id", async (req) => {
+    const t = needSetups().team(req.params.id);
+    if (!t) throw new HttpError(404, `No setup data for team ${req.params.id}`);
+    return t;
+  });
+  app.get<{ Params: { id: string; index: string } }>("/api/setups/teams/:id/instances/:index", async (req) => {
+    const i = Number(req.params.index);
+    if (!Number.isInteger(i) || i < 0) throw new HttpError(400, "index must be a non-negative integer");
+    const inst = needSetups().instance(req.params.id, i);
+    if (!inst) throw new HttpError(404, "Objective instance not found");
+    return inst;
+  });
+  app.get<{ Params: { id: string }; Querystring: { kind?: string; moment?: string } }>("/api/setups/teams/:id/formation", async (req) => {
+    const kind = parse(KindZ, req.query.kind ?? "dragon");
+    const moment = parse(z.enum(["spawn", "play"]), req.query.moment ?? "play");
+    const f = needSetups().formation(req.params.id, kind, moment);
+    if (!f) throw new HttpError(404, `No setup data for team ${req.params.id}`);
+    return f;
   });
 
   // ---------- static web app (production) ----------

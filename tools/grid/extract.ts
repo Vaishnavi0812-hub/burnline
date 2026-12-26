@@ -14,6 +14,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readSeries } from "./feed.js";
 import { parseCsv } from "./csv.js";
+import { RoleResolver } from "./roles.js";
 
 import { dataDir, gridOut } from "./paths.js";
 export const outDir = join(gridOut, "series");
@@ -24,6 +25,7 @@ const force = args.includes("--force");
 
 async function runShard(index: number, count: number) {
   const rows = parseCsv(readFileSync(join(dataDir, "lol", "series.csv"), "utf8"));
+  const roles = new RoleResolver();
   let done = 0;
   for (let i = index; i < rows.length; i += count) {
     const row = rows[i];
@@ -32,9 +34,14 @@ async function runShard(index: number, count: number) {
     const t0 = Date.now();
     try {
       const rec = await readSeries(join(dataDir, row.file), row.series_id);
+      let reordered = 0;
+      for (const g of rec.games) {
+        for (const p of [...g.blue.players, ...g.red.players]) p.name = p.name.trim();
+        if (roles.apply(g).reordered) reordered++;
+      }
       writeFileSync(out, JSON.stringify({ ...rec, event: row.event, stage: row.stage, scheduled: row.scheduled_start }));
       done++;
-      process.stdout.write(`[${index}] ${row.series_id} ${rec.games.length} games ${((Date.now() - t0) / 1000).toFixed(1)}s\n`);
+      process.stdout.write(`[${index}] ${row.series_id} ${rec.games.length} games (${reordered} role-reordered) ${((Date.now() - t0) / 1000).toFixed(1)}s\n`);
     } catch (err) {
       process.stdout.write(`[${index}] ${row.series_id} FAILED: ${(err as Error).message}\n`);
     }

@@ -1,4 +1,4 @@
-import type { Champion, EngineWeights, Role, Series, SimulationResult, Team, TeamScout } from "@burnline/engine";
+import type { Champion, EngineWeights, Finding, Frame, InstanceValue, MapSide, Metrics, ObjectiveKind, Role, Series, SimulationResult, Team, TeamScout, TeamSetupProfile } from "@burnline/engine";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -59,6 +59,77 @@ export interface GridImport {
   unresolvedChampions: string[];
 }
 
+export interface SetupEvaluation {
+  trainUntil: string;
+  train: number;
+  test: number;
+  baseline: Metrics;
+  pre: Metrics;
+  setup: Metrics;
+  byKind: Array<{ kind: ObjectiveKind; n: number; pre: Metrics; setup: Metrics }>;
+}
+export type SetupStatus =
+  | { available: true; generatedAt: string; source: string; games: number; spawns: number; teams: number; evaluation: SetupEvaluation }
+  | { available: false; reason: string; howTo: string[] };
+export interface SetupTeamSummary {
+  id: string;
+  name: string;
+  games: number;
+  events: string[];
+}
+export interface InstanceSummary {
+  seriesId: string;
+  gameId: string;
+  gameNumber: number;
+  date: string;
+  side: MapSide;
+  opponent: string;
+  kind: ObjectiveKind;
+  npc: string;
+  spawnAt: number;
+  takenAt: number | null;
+  taker: MapSide | null;
+}
+export interface SetupTeam extends SetupTeamSummary {
+  profile: TeamSetupProfile;
+  findings: Finding[];
+  league: TeamSetupProfile;
+  instances: InstanceSummary[];
+}
+export interface GridRoster {
+  teamId: string;
+  name: string;
+  players: Array<{ id: string; name: string; champion: string }>;
+}
+export interface SetupInstance {
+  summary: InstanceSummary;
+  event: string;
+  stage: string;
+  patch: string;
+  winner: MapSide | null;
+  blue: GridRoster;
+  red: GridRoster;
+  kind: ObjectiveKind;
+  npc: string;
+  pit: [number, number];
+  spawnAt: number;
+  takenAt: number | null;
+  taker: MapSide | null;
+  split: [number, number] | null;
+  dragonsBefore: [number, number];
+  frames: Frame[];
+  kills: Array<{ t: number; killer: number; victim: number; x: number; y: number }>;
+  value: { blue: InstanceValue | null; red: InstanceValue | null };
+}
+export interface Formation {
+  team: string;
+  kind: ObjectiveKind;
+  moment: "spawn" | "play";
+  instances: number;
+  pit: [number, number] | null;
+  points: Array<{ x: number; y: number; role: number; won: boolean; side: MapSide; committed: boolean }>;
+}
+
 export type TeamInput = Omit<Team, "id" | "players"> & { players: Array<Omit<Team["players"][number], "id"> & { id?: string }> };
 
 export const api = {
@@ -83,5 +154,11 @@ export const api = {
   latestBrief: (id: string) => req<Brief | null>("GET", `/api/series/${id}/brief`),
   brief: (id: string, weights: EngineWeights) => req<Brief>("POST", `/api/series/${id}/brief`, { weights, withSimulation: true }),
   gridTeams: (q: string) => req<Array<{ id: string; name: string; nameShortened?: string }>>("GET", `/api/grid/teams?q=${encodeURIComponent(q)}`),
+  setupStatus: () => req<SetupStatus>("GET", "/api/setups/status"),
+  setupTeams: () => req<SetupTeamSummary[]>("GET", "/api/setups/teams"),
+  setupTeam: (id: string) => req<SetupTeam>("GET", `/api/setups/teams/${encodeURIComponent(id)}`),
+  setupInstance: (id: string, index: number) => req<SetupInstance>("GET", `/api/setups/teams/${encodeURIComponent(id)}/instances/${index}`),
+  formation: (id: string, kind: ObjectiveKind, moment: "spawn" | "play") =>
+    req<Formation>("GET", `/api/setups/teams/${encodeURIComponent(id)}/formation?kind=${kind}&moment=${moment}`),
   gridImport: (gridTeamId: string, seriesCount: number) => req<GridImport>("POST", "/api/grid/import", { gridTeamId, seriesCount }),
 };
