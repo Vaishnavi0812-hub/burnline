@@ -9,11 +9,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
+  counterSetup,
   frameAt,
   PLAY_OFFSET,
   presence,
   valueInstance,
+  type CommitTable,
+  type GoldState,
   type LogisticModel,
+  type TeamSetupProfile,
   type MapSide,
   type ObjectiveInstance,
   type ObjectiveKind,
@@ -40,6 +44,7 @@ interface SetupsFile {
   spawns: number;
   evaluation: unknown;
   models: { pre: LogisticModel; setup: LogisticModel };
+  commits?: CommitTable;
   league: unknown;
   teams: Array<{ id: string; name: string; games: number; events: string[]; profile: unknown; findings: unknown[]; instances: InstanceSummary[] }>;
 }
@@ -124,6 +129,28 @@ export class SetupData {
     const t = d.teams.find((x) => x.id === id);
     if (!t) return undefined;
     return { id: t.id, name: t.name, games: t.games, events: t.events, profile: t.profile, findings: t.findings, league: d.league, instances: t.instances };
+  }
+
+  /**
+   * Counter-setup: league take rate for each number of players we could commit (0..5) at the spawn,
+   * weighted by how often this team commits each count. Association, not causation; validated on 2026 spawns.
+   */
+  counter(teamId: string, kind: ObjectiveKind, gold: GoldState | "all") {
+    const d = this.load();
+    if (!d?.commits) return null;
+    const t = d.teams.find((x) => x.id === teamId);
+    if (!t) return undefined;
+    const k = (t.profile as TeamSetupProfile).kinds.find((x) => x.kind === kind);
+    if (!k || !k.n) return { kind, gold, team: t.name, spawns: 0, opponentHistogram: [0, 0, 0, 0, 0, 0], options: [], validation: (d.evaluation as { commitTable?: unknown }).commitTable ?? null };
+    return {
+      kind,
+      gold,
+      team: t.name,
+      spawns: k.n,
+      opponentHistogram: k.commitHistogram,
+      options: counterSetup(d.commits[kind][gold], k.commitHistogram),
+      validation: (d.evaluation as { commitTable?: unknown }).commitTable ?? null,
+    };
   }
 
   /**

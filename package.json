@@ -20,7 +20,8 @@
     "pro:fetch": "tsx tools/leaguepedia/fetch.ts",
     "pro:compile": "tsx tools/leaguepedia/compile.ts",
     "pro:backtest": "tsx tools/predict/backtest.ts",
-    "pro:fearless": "tsx tools/predict/fearless-cost.ts"
+    "pro:fearless": "tsx tools/predict/fearless-cost.ts",
+    "pro:strength": "tsx tools/predict/strength.ts"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",

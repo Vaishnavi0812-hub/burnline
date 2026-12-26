@@ -296,6 +296,65 @@ export interface TeamSetupProfile {
   kinds: KindProfile[];
 }
 
+/** [spawns, taken] for each (our committed 0..5) × (their committed 0..5) at the spawn. */
+export type CommitGrid = Array<Array<[number, number]>>;
+export type CommitTable = Record<ObjectiveKind, Record<GoldState | "all", CommitGrid>>;
+
+/** League-wide take counts by both sides' commitment at the spawn, per objective and gold state (team perspective, both sides). */
+export function commitTable(items: TeamInstance[]): CommitTable {
+  const grid = (): CommitGrid => Array.from({ length: 6 }, () => Array.from({ length: 6 }, () => [0, 0] as [number, number]));
+  const out = {} as CommitTable;
+  for (const k of OBJECTIVE_KINDS) out[k] = { all: grid(), ahead: grid(), even: grid(), behind: grid() };
+  for (const it of items) {
+    if (it.inst.taker === null) continue;
+    const f = frameAt(it.inst.frames, it.inst.spawnAt);
+    if (!f) continue;
+    const me = presence(f, it.side, it.inst.pit).committed;
+    const opp = presence(f, it.side === "blue" ? "red" : "blue", it.inst.pit).committed;
+    const won = it.inst.taker === it.side ? 1 : 0;
+    for (const g of ["all", goldState(it.inst, it.side)] as const) {
+      const cell = out[it.inst.kind][g][me]![opp]!;
+      cell[0]++;
+      cell[1] += won;
+    }
+  }
+  return out;
+}
+
+export interface CounterOption {
+  committed: number;
+  /** Expected take rate against this opponent's usual commitment. */
+  takeRate: number;
+  /** League spawns behind the estimate (weighted by the opponent's commitment mix). */
+  support: number;
+}
+
+/**
+ * For each number of players we could commit (0..5), the league take rate in that situation,
+ * averaged over how often this opponent commits each count. Cells are shrunk toward the row's
+ * overall rate (k pseudo-spawns) so thin cells don't swing the answer.
+ */
+export function counterSetup(grid: CommitGrid, opponentHistogram: number[], k = 8): CounterOption[] {
+  const total = opponentHistogram.reduce((a, b) => a + b, 0);
+  const out: CounterOption[] = [];
+  for (let c = 0; c <= 5; c++) {
+    const row = grid[c]!;
+    const rn = row.reduce((a, x) => a + x[0], 0);
+    const rw = row.reduce((a, x) => a + x[1], 0);
+    const rowRate = (rw + 1) / (rn + 2);
+    let rate = 0;
+    let support = 0;
+    for (let o = 0; o <= 5; o++) {
+      const w = total ? opponentHistogram[o]! / total : 0;
+      const [n, t] = row[o]!;
+      rate += w * ((t + k * rowRate) / (n + k));
+      support += w * n;
+    }
+    out.push({ committed: c, takeRate: rate, support: Math.round(support) });
+  }
+  return out;
+}
+
 export function profileKind(items: TeamInstance[], kind: ObjectiveKind, models: Pick<XObjModels, "pre" | "setup"> | null): KindProfile {
   const list = items.filter((i) => i.inst.kind === kind && i.inst.taker !== null);
   const hist = [0, 0, 0, 0, 0, 0];

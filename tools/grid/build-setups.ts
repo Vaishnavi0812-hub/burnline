@@ -11,6 +11,11 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  commitTable,
+  counterSetup,
+  evaluate,
+  frameAt,
+  presence,
   evaluate,
   featureVector,
   OBJECTIVE_KINDS,
@@ -124,6 +129,26 @@ function main() {
   const all = fitXObj(labelled, "9999-12-31");
   const models = { pre: all.pre, setup: all.setup };
 
+  // 2b. Commit table: league take rates by both sides' commitment at spawn. Validate the
+  // counter-setup estimate the same way: table from games before 2026, scored on 2026 spawns.
+  const trainTable = commitTable(league.filter((i) => i.date < TRAIN_UNTIL));
+  const testItems = league.filter((i) => i.date >= TRAIN_UNTIL && i.inst.taker !== null);
+  const cp: number[] = [];
+  const cy: number[] = [];
+  for (const it of testItems) {
+    const f = frameAt(it.inst.frames, it.inst.spawnAt);
+    if (!f) continue;
+    const me = presence(f, it.side, it.inst.pit).committed;
+    const opp = presence(f, it.side === "blue" ? "red" : "blue", it.inst.pit).committed;
+    const hist = [0, 0, 0, 0, 0, 0];
+    hist[opp] = 1;
+    cp.push(counterSetup(trainTable[it.inst.kind].all, hist)[me]!.takeRate);
+    cy.push(it.inst.taker === it.side ? 1 : 0);
+  }
+  const commitEval = evaluate(cp, cy);
+  console.log(`\nCommit table (both sides' committed counts only), 2026 spawns: AUC ${commitEval.auc.toFixed(3)}, log loss ${commitEval.logLoss.toFixed(4)}, n=${commitEval.n}`);
+  const commits = commitTable(league);
+
   // 3. Profiles.
   const leagueProfile = teamProfile("League", league, models);
   const teams = [...byTeam.entries()]
@@ -158,7 +183,8 @@ function main() {
     source: "Official Sky's The Limit 2026 GRID data (licensed for the hackathon only; never redistribute).",
     games,
     spawns: labelled.length,
-    evaluation: { ...e, byKind },
+    evaluation: { ...e, byKind, commitTable: { auc: commitEval.auc, logLoss: commitEval.logLoss, brier: commitEval.brier, n: commitEval.n } },
+    commits,
     models,
     league: leagueProfile,
     teams,

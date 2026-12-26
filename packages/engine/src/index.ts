@@ -9,3 +9,4 @@ export * from "./pro.js";
 export * from "./logistic.js";
 export * from "./setups.js";
 export * from "./predict.js";
+export * from "./strength.js";

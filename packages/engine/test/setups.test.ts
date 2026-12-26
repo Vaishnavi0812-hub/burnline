@@ -117,3 +117,19 @@ describe("objective setups", () => {
     expect(f.every((x) => Math.abs(x.z) >= 2)).toBe(true);
   });
 });
+
+describe("counterSetup", () => {
+  it("weights league cells by the opponent's commitment mix and shrinks thin cells", async () => {
+    const { counterSetup } = await import("../src/setups.js");
+    const grid = Array.from({ length: 6 }, () => Array.from({ length: 6 }, () => [0, 0] as [number, number]));
+    grid[3]![1] = [100, 80]; // 3 vs 1: 80%
+    grid[3]![4] = [100, 20]; // 3 vs 4: 20%
+    grid[2]![1] = [1, 1]; // a single spawn should barely move the estimate
+    const opts = counterSetup(grid, [0, 3, 0, 0, 1, 0]); // opponent commits 1 three times out of four
+    expect(opts[3]!.takeRate).toBeGreaterThan(0.6);
+    expect(opts[3]!.takeRate).toBeLessThan(0.7);
+    expect(opts[3]!.support).toBe(100);
+    expect(opts[2]!.takeRate).toBeLessThan(0.8);
+    expect(opts).toHaveLength(6);
+  });
+});

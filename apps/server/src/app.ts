@@ -348,6 +348,11 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     if (!l) throw new HttpError(503, "Pro data not available");
     return l;
   });
+  app.get("/api/pro/records", async () => {
+    const r = deps.pro?.records();
+    if (!r) throw new HttpError(503, "Pro records not built: run npm run pro:strength");
+    return r;
+  });
   app.get<{ Querystring: { q?: string } }>("/api/pro/teams", async (req) => deps.pro?.search(req.query.q ?? "") ?? []);
   app.post("/api/pro/import", async (req, reply) => {
     const { name } = parse(z.object({ name: z.string().min(1).max(80) }), req.body);
@@ -383,6 +388,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const inst = needSetups().instance(req.params.id, i);
     if (!inst) throw new HttpError(404, "Objective instance not found");
     return inst;
+  });
+  app.get<{ Params: { id: string }; Querystring: { kind?: string; gold?: string } }>("/api/setups/teams/:id/counter", async (req) => {
+    const kind = parse(KindZ, req.query.kind ?? "dragon");
+    const gold = parse(z.enum(["all", "ahead", "even", "behind"]), req.query.gold ?? "all");
+    const c = needSetups().counter(req.params.id, kind, gold);
+    if (c === null) throw new HttpError(503, "Counter-setup table missing: rerun npm run grid:setups");
+    if (!c) throw new HttpError(404, `No setup data for team ${req.params.id}`);
+    return c;
   });
   app.get<{ Params: { id: string }; Querystring: { kind?: string; moment?: string } }>("/api/setups/teams/:id/formation", async (req) => {
     const kind = parse(KindZ, req.query.kind ?? "dragon");

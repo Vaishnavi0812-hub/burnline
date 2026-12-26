@@ -121,8 +121,8 @@ const comfortModel = (type: Kind): DraftModel =>
 const contenders = (type: Kind) => ({
   "Meta presence (30 days)": META,
   [type === "pick" ? "Own player comfort" : "Opponent player comfort"]: comfortModel(type),
-  "Burnline model without Fearless features": models[type].noFearless,
-  "Burnline model": models[type].full,
+  "Burnline model": models[type].noFearless,
+  "Burnline model + Fearless rank features (tested, not adopted)": models[type].full,
 });
 type Key = string;
 const tallies = new Map<Key, RankTally>();
@@ -166,8 +166,8 @@ for (const type of ["pick", "ban"] as const) {
 // 3) Final weights for the product: fit on everything from the warm-up on.
 const final = fit(collect(Infinity).pool);
 const describe = (m: DraftModel) => Object.fromEntries(m.features.map((f, i) => [f, +m.weights[i]!.toFixed(4)]));
-console.log("\nFinal pick weights:", describe(final.pick.full));
-console.log("Final ban weights: ", describe(final.ban.full));
+console.log("\nFinal pick weights:", describe(final.pick.noFearless));
+console.log("Final ban weights: ", describe(final.ban.noFearless));
 
 const out = {
   generatedAt: new Date().toISOString(),
@@ -180,7 +180,7 @@ const out = {
   skippedSteps: skipped,
   results,
   testModels: { pick: { full: describe(models.pick.full), noFearless: describe(models.pick.noFearless) }, ban: { full: describe(models.ban.full), noFearless: describe(models.ban.noFearless) } },
-  model: { pick: final.pick.full, ban: final.ban.full },
+  model: { pick: final.pick.noFearless, ban: final.ban.noFearless },
 };
 fs.writeFileSync(path.join(root, "data/pro/draft-model.json"), JSON.stringify(out, null, 1));
 console.log(`\nWrote data/pro/draft-model.json in ${((Date.now() - t0) / 1000).toFixed(0)} s`);

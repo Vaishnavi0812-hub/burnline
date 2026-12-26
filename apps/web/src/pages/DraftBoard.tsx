@@ -21,7 +21,7 @@ import {
   type Team,
   type Tier,
 } from "@burnline/engine";
-import { api, type Forecast } from "../lib/api";
+import { api, type Forecast, type ProRecordsResponse } from "../lib/api";
 import { useApp } from "../lib/store";
 import { ChampIcon, COMPONENT_META, Decomposition, Spinner, TierBadge } from "../components/ui";
 
@@ -154,6 +154,33 @@ export default function DraftBoard({ series, teams, gameNumber, onSeries }: { se
     }
   }, [series, game, step, editable, teams, weights]);
   const recRank = useMemo(() => new Map(recs.map((r, i) => [r.championId, i + 1])), [recs]);
+
+  // Raw pro records shown as context. They are not in the score: they don't predict later results (docs/DRAFT_STRENGTH.md).
+  const [records, setRecords] = useState<ProRecordsResponse | null>(null);
+  useEffect(() => {
+    api.proRecords().then(setRecords, () => setRecords(null));
+  }, []);
+  const history = (r: Recommendation): string | null => {
+    if (!records || r.type !== "pick" || !r.role || !game || !step) return null;
+    const R = records.records;
+    const name = (id: string) => championById.get(id)?.name ?? id;
+    const fmtRec = (x: [number, number]) => `${x[1]}–${x[0] - x[1]}`;
+    const parts: string[] = [];
+    const c = R.champ[`${r.role}|${r.championId}`];
+    if (c) parts.push(`${fmtRec(c)} in pro ${r.role.toLowerCase()} (120 d)`);
+    const opp = game.actions.find((a) => a.type === "pick" && a.side !== step.side && a.role === r.role && a.championId);
+    if (opp) {
+      const m = R.matchup[`${r.role}|${r.championId}|${opp.championId}`];
+      parts.push(m ? `${fmtRec(m)} vs ${name(opp.championId)}` : `no pro games vs ${name(opp.championId)}`);
+    }
+    const pairs = game.actions
+      .filter((a) => a.type === "pick" && a.side === step.side && a.championId)
+      .map((a) => ({ id: a.championId, rec: R.synergy[r.championId < a.championId ? `${r.championId}|${a.championId}` : `${a.championId}|${r.championId}`] }))
+      .filter((x): x is { id: string; rec: [number, number] } => !!x.rec && x.rec[0] >= 5)
+      .sort((a, b) => b.rec[0] - a.rec[0]);
+    if (pairs[0]) parts.push(`${fmtRec(pairs[0].rec)} with ${name(pairs[0].id)}`);
+    return parts.length ? parts.join(" · ") : null;
+  };
 
   const locked = useMemo(() => (game && actingId ? fearlessLocks(series, actingId, game.number) : new Set<string>()), [series, game, actingId]);
   const lockedAny = useMemo(() => {
@@ -438,6 +465,7 @@ export default function DraftBoard({ series, teams, gameNumber, onSeries }: { se
               </div>
               <span className="score">{r.score.toFixed(2)}</span>
               <div className="why">{r.reasons.slice(0, 3).map((x) => <span key={x}>{x}</span>)}</div>
+              {history(r) && <div className="hist" title="Raw pro records (Leaguepedia, CC BY-SA). Context only: past win rates do not predict later pro results, so they are not part of the score.">Pro history: {history(r)}</div>}
             </motion.button>
           ))}
         </div>

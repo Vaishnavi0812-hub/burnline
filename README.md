@@ -14,16 +14,18 @@ Everything shown in the app is computed from real pro games, validated on data t
 | Question | Result | Write-up |
 |---|---|---|
 | Does knowing the setup predict who takes the objective? | Held-out AUC **0.783** with setup vs **0.720** for gold alone. Dragon 0.732 → 0.790, herald 0.789 → 0.819 (trained before 2026, tested on 3,865 spawns from 2026). | [METHODOLOGY.md](docs/METHODOLOGY.md) |
-| Can we forecast the opponent's next pick? | Real pick in the top 5 **48.5%** of the time and in the top 10 **70.7%** (meta baseline: 30.5%, 48.9%). 29,705 picks from 2026, predicted only from earlier games. | [DRAFT_PREDICTION.md](docs/DRAFT_PREDICTION.md) |
+| Can we forecast the opponent's next pick? | Real pick in the top 5 **48.8%** of the time and in the top 10 **71.0%** (meta baseline: 30.5%, 48.9%). 29,705 picks from 2026, predicted only from earlier games. | [DRAFT_PREDICTION.md](docs/DRAFT_PREDICTION.md) |
 | How hard does Fearless hit a team's comfort? | By game 5, **64.6%** of a team's top-5 comfort champions are already burned (1,818 pro series). The measured win cost is small and not yet significant; we report that as it is. | [FEARLESS_COST.md](docs/FEARLESS_COST.md) |
+| Which setup beats this opponent? | Against Cloud9's usual dragon setup, league teams that had 3 players at the pit took it 66% of the time; a 4th player added 1 point. Commit counts alone predict 2026 objectives with AUC 0.635. | In the app (Counter-setup) |
+| Should picks be scored on matchup and synergy win rates? | Tested, and no: on 2026 games those rates alone score AUC 0.49 (coin flip), and adding them to team strength makes predictions worse. Burnline shows them as history, not as score. | [DRAFT_STRENGTH.md](docs/DRAFT_STRENGTH.md) |
 | What does it say about Cloud9? | Example: in the 20 s before grubs are taken, C9's top laner is away from the fight 32% of the time, against a league rate of 49% (n=161, z=−4.3). | In the app |
 
 ## What a coach does with it
 
 | Screen | What it shows |
 |---|---|
-| **Setups** | Pick a team and an objective. You get its take rate, readiness at spawn and concede rate against the league, plus setup-added and execution (takes minus xObj). Findings appear only where they are statistically distinguishable from the league. A heatmap shows where each role stands at spawn. **Replay any instance** on the minimap, with all ten champions, the clock, kills and the live xObj panel. |
-| **Series → Draft board** | Run the 20-step draft live. Fearless burns are shown as ash. Recommendations are split into *comfort now*, *deny now*, *deny rest of series* and *our future cost*. When the opponent is on the clock, **"What pros in this seat pick next"** shows the learned forecast with its tested accuracy. |
+| **Setups** | Pick a team and an objective. A **counter-setup** panel shows how many players to commit against this team, by gold state. You also get its take rate, readiness at spawn and concede rate against the league, plus setup-added and execution (takes minus xObj). Findings appear only where they are statistically distinguishable from the league. A heatmap shows where each role stands at spawn. **Replay any instance** on the minimap, with all ten champions, the clock, kills and the live xObj panel. |
+| **Series → Draft board** | Run the 20-step draft live. Fearless burns are shown as ash. Recommendations are split into *comfort now*, *deny now*, *deny rest of series* and *our future cost*, with each pick's pro lane and synergy record shown as context. When the opponent is on the clock, **"What pros in this seat pick next"** shows the learned forecast with its tested accuracy. |
 | **Series → Series plan** | A seeded Monte Carlo simulation of the rest of the series: chance each game is played, each player's pool-exhaustion risk, and the chance the opponent takes one of our comfort picks first. |
 | **Series → Objective setups** | Both teams' setup profiles side by side, matched automatically to the GRID team. |
 | **Series → Brief** | One pre-game brief built only from the computed numbers, with the source packet viewable. Claude writes it when credentials are set, otherwise a deterministic template does. |

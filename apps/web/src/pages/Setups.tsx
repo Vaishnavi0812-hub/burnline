@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ROLE_NAMES, type KindProfile, type MapSide, type ObjectiveKind } from "@burnline/engine";
-import { api, type Formation, type SetupInstance, type SetupStatus, type SetupTeam } from "../lib/api";
+import { api, type CounterSetup, type Formation, type SetupInstance, type SetupStatus, type SetupTeam } from "../lib/api";
 import { useApp, useLoad } from "../lib/store";
 import { ErrorBox, Skeleton, Spinner } from "../components/ui";
 import { FormationMap } from "../components/FormationMap";
@@ -203,6 +203,7 @@ function SetupsWorkspace({ st }: { st: Extract<SetupStatus, { available: true }>
                   </>
                 )}
               </section>
+              {teamId && <CounterPanel teamId={teamId} kind={kind} teamName={team?.name ?? ""} />}
               <RolePresence k={kp} l={lk} />
               <GoldStates k={kp} l={lk} />
             </aside>
@@ -319,6 +320,81 @@ function RolePresence({ k, l }: { k: KindProfile; l: KindProfile }) {
         </span>
         <span className="dim">{k.played} takes</span>
       </div>
+    </section>
+  );
+}
+
+/**
+ * Prescriptive view: how often league teams took this objective when they committed N players,
+ * weighted by how many this opponent usually commits. Association, validated on 2026 spawns.
+ */
+const pts = (x: number) => `${Math.round(x * 100)} point${Math.round(x * 100) === 1 ? "" : "s"}`;
+const ordinal = (n: number) => ["zeroth", "first", "second", "third", "fourth", "fifth"][n] ?? `${n}th`;
+
+function CounterPanel({ teamId, kind, teamName }: { teamId: string; kind: ObjectiveKind; teamName: string }) {
+  const [gold, setGold] = useState<"all" | "ahead" | "even" | "behind">("all");
+  const [c, setC] = useState<CounterSetup | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    setErr(null);
+    api.counterSetup(teamId, kind, gold).then((x) => live && setC(x), (e: Error) => live && setErr(e.message));
+    return () => {
+      live = false;
+    };
+  }, [teamId, kind, gold]);
+  const opts = (c?.options ?? []).filter((o) => o.support >= 15);
+  // Sweet spot: the player count after which each extra player adds under 3 points (among well-supported rows).
+  let sweet = opts[0];
+  for (let i = 1; i < opts.length; i++) if (opts[i]!.takeRate - opts[i - 1]!.takeRate >= 0.03) sweet = opts[i];
+  const sweetIdx = sweet ? opts.indexOf(sweet) : -1;
+  const lastGain = sweetIdx > 0 ? sweet!.takeRate - opts[sweetIdx - 1]!.takeRate : 0;
+  const after = opts.slice(sweetIdx + 1);
+  const maxAfter = after.length ? Math.max(...after.map((o, i) => o.takeRate - (i === 0 ? sweet!.takeRate : after[i - 1]!.takeRate))) : 0;
+  const histTotal = c ? c.opponentHistogram.reduce((a, b) => a + b, 0) : 0;
+  const usual = c && histTotal ? c.opponentHistogram.indexOf(Math.max(...c.opponentHistogram)) : null;
+  return (
+    <section className="card counter">
+      <div className="card-title">
+        <h3>Counter-setup</h3>
+        <div className="seg sm">
+          {(["all", "ahead", "even", "behind"] as const).map((g) => (
+            <button key={g} className={gold === g ? "on" : ""} onClick={() => setGold(g)} title={g === "all" ? "Any gold state" : `Our team ${g} on gold at the spawn`}>
+              {g === "all" ? "Any" : g[0]!.toUpperCase() + g.slice(1)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {err && <p className="dim small">{err}</p>}
+      {c && c.spawns === 0 && <p className="dim">No {KIND_NAME[kind]} spawns for this team.</p>}
+      {c && c.spawns > 0 && (
+        <>
+          <p className="dim small" style={{ marginTop: 0 }}>
+            When {KIND_NAME[kind]} spawns, {teamName} most often has <b>{usual}</b> player{usual === 1 ? "" : "s"} at the pit ({c.spawns} spawns). League teams that met that mix with:
+          </p>
+          <div className="counter-bars">
+            {c.options.map((o) => {
+              const thin = o.support < 15;
+              return (
+                <div key={o.committed} className={`cb-row ${thin ? "thin" : ""} ${sweet?.committed === o.committed ? "sweet" : ""}`} title={`${o.committed} committed: ${(o.takeRate * 100).toFixed(1)}% taken, about ${o.support} league spawns behind this estimate${thin ? " (too few to rely on)" : ""}`}>
+                  <span className="mono small">{o.committed} at pit</span>
+                  <span className="cb-bar"><span style={{ width: `${o.takeRate * 100}%` }} /></span>
+                  <span className="mono small">{(o.takeRate * 100).toFixed(0)}%</span>
+                </div>
+              );
+            })}
+          </div>
+          {sweet && (
+            <p className="small" style={{ marginBottom: 4 }}>
+              <b>Bring {sweet.committed}.</b> {sweetIdx > 0 ? `The ${ordinal(sweet.committed)} player adds ${pts(lastGain)}` : `${sweet.committed} is already the best supported option`}
+              {after.length ? `; each player beyond that adds at most ${pts(Math.max(0, maxAfter))}.` : "."}
+            </p>
+          )}
+          <p className="dim small" style={{ margin: 0 }}>
+            Association from {c.validation ? `league spawns; commit counts alone predicted 2026 outcomes with AUC ${c.validation.auc.toFixed(3)}` : "league spawns"}. Faded rows have under 15 spawns behind them.
+          </p>
+        </>
+      )}
     </section>
   );
 }

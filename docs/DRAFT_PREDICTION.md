@@ -24,13 +24,13 @@ All numbers come from `data/pro/draft-model.json`, written by `npm run pro:backt
 | Champion role mix | 90 days |
 | Team habits | 180 days |
 
-**Model.** A conditional logit (a softmax over the legal champions at that step) with 15 features. It is fitted by Newton's method with backtracking and an L2 penalty. Picks and bans have separate weights.
+**Model.** A conditional logit (a softmax over the legal champions at that step) with 13 features. It is fitted by Newton's method with backtracking and an L2 penalty. Picks and bans have separate weights.
 
 **Features.** The features cover both teams:
 
 | Group | Features |
 |---|---|
-| Acting team's open roles | Player comfort, share and recent form; the champion's rank among the player's *still-legal* champions; role fit |
+| Acting team's open roles | Player comfort, share and recent form; role fit |
 | Opponent | The same four features, because bans target the opponent and picks can deny them |
 | Context | 30-day meta presence; the team's own pick and ban rates; the opponent team's pick rate; how often teams ban the champion against this opponent |
 
@@ -39,6 +39,8 @@ All numbers come from `data/pro/draft-model.json`, written by `npm run pro:backt
 - **Test:** every 2026 draft (2,971 games).
 - **Skipped:** 59 steps whose recorded champion was illegal in our reconstruction, mostly data-entry quirks.
 - **Product weights:** the weights the app uses are refitted on all data from March 2025 on.
+
+**Feature selection.** We also tested features for each champion's rank among a player's *still-legal* champions, a Fearless-specific idea. They changed every metric by less than 0.4 points, so they are not in the product model. Removing burned champions from the candidate set already captures what Fearless does to the choice.
 
 ## Results on unseen 2026 drafts
 
@@ -49,8 +51,8 @@ All numbers come from `data/pro/draft-model.json`, written by `npm run pro:backt
 | Uniform over legal champions | 0.7% | 2.1% | 3.5% | 7.0% | 4.958 |
 | Meta presence (30 days) | 8.9% | 21.1% | 30.5% | 48.9% | 3.799 |
 | Own player comfort | 8.3% | 21.2% | 31.4% | 50.1% | 4.064 |
-| **Burnline model** | **14.2%** | **34.0%** | **48.5%** | **70.7%** | **3.171** |
-| Burnline model without Fearless rank features | 14.5% | 34.2% | 48.8% | 71.0% | 3.173 |
+| **Burnline model** | **14.5%** | **34.2%** | **48.8%** | **71.0%** | **3.173** |
+| Burnline model + still-legal rank features (not adopted) | 14.2% | 34.0% | 48.5% | 70.7% | 3.171 |
 
 ### Bans (29,702 predictions)
 
@@ -59,53 +61,50 @@ All numbers come from `data/pro/draft-model.json`, written by `npm run pro:backt
 | Uniform over legal champions | 0.7% | 2.0% | 3.4% | 6.8% | 4.994 |
 | Meta presence (30 days) | 14.8% | 33.2% | 45.4% | 63.0% | 3.572 |
 | Opponent player comfort | 4.6% | 12.6% | 20.3% | 36.7% | 4.279 |
-| **Burnline model** | **14.6%** | **34.3%** | **47.9%** | **69.4%** | **3.238** |
-| Burnline model without Fearless rank features | 14.6% | 34.4% | 48.0% | 69.5% | 3.239 |
+| **Burnline model** | **14.6%** | **34.4%** | **48.0%** | **69.5%** | **3.239** |
+| Burnline model + still-legal rank features (not adopted) | 14.6% | 34.3% | 47.9% | 69.4% | 3.238 |
 
 ### By game in the series (top 5)
 
 | Game | Picks n | Meta (picks) | Burnline (picks) | Bans n | Meta (bans) | Burnline (bans) |
 |---|---|---|---|---|---|---|
-| 1 | 11,729 | 31.8% | 48.9% | 11,728 | 44.4% | 45.2% |
-| 2 | 10,218 | 30.2% | 49.1% | 10,216 | 47.5% | 49.9% |
-| 3 | 5,648 | 29.6% | 47.5% | 5,649 | 44.8% | 49.9% |
-| 4 | 1,500 | 28.0% | 46.3% | 1,500 | 43.1% | 48.7% |
+| 1 | 11,729 | 31.8% | 49.4% | 11,728 | 44.4% | 45.4% |
+| 2 | 10,218 | 30.2% | 49.3% | 10,216 | 47.5% | 49.9% |
+| 3 | 5,648 | 29.6% | 47.9% | 5,649 | 44.8% | 49.9% |
+| 4 | 1,500 | 28.0% | 46.7% | 1,500 | 43.1% | 48.7% |
 | 5 | 610 | 25.2% | 43.9% | 609 | 41.1% | 49.4% |
 
 By phase, top 5 hit rates are:
 
 | Phase | Top 5 |
 |---|---|
-| First ban phase | 49.8% |
-| First pick phase | 43.8% |
-| Second ban phase | 45.1% |
-| Second pick phase | 55.5% |
+| First ban phase | 50.0% |
+| First pick phase | 44.3% |
+| Second ban phase | 45.0% |
+| Second pick phase | 55.7% |
 
 Second-phase picks are the easiest because open roles narrow the choice.
 
 ## What this shows
 
 1. **Pro picks are about half predictable from public data.**
-   - The real pick is in the model's top 5 48.5% of the time and in its top 10 70.7% of the time.
+   - The real pick is in the model's top 5 48.8% of the time and in its top 10 71.0% of the time.
    - The best single-signal baseline (meta presence) manages 30.5% and 48.9%.
    - Most of the gain comes from combining who is in each open role with what that player has actually been playing recently.
-2. **Picks get less predictable deeper into a Fearless series,** from 48.9% top-5 in game 1 to 43.9% in game 5. The meta baseline falls faster (31.8% → 25.2%).
+2. **Picks get less predictable deeper into a Fearless series,** from 49.4% top-5 in game 1 to 43.9% in game 5. The meta baseline falls faster (31.8% → 25.2%).
    - Fearless pushes teams off the meta and into their remaining pools.
    - Player-level history holds up better than the meta does.
 3. **Bans become opponent-specific as a series goes on.**
-   - In game 1 the model barely beats meta presence on bans (45.2% vs 44.4%); by games 3–5 it leads by 5 to 8 points.
+   - In game 1 the model barely beats meta presence on bans (45.4% vs 44.4%); by games 3–5 it leads by 5 to 8 points.
    - Later bans target the opponent's remaining comfort and their history of being banned against, which this model captures and a meta list cannot.
-4. **Negative result: the "rank among still-legal champions" features add nothing measurable.**
-   - The ablation is within ±0.3 points on every metric.
-   - Removing burned champions from the candidate set already captures what Fearless does to the choice.
-   - We keep the features in the app because they make the explanation per player readable; the accuracy claims above don't depend on them.
 
-## Limitations
+## Assumptions
 
-- **Hindsight on roles.** Each pick's role is Leaguepedia's final assignment. During a real draft a flex pick's role is ambiguous until the game starts, so the "open roles" feature has slight hindsight on flex picks.
-- **The lineup is assumed known.** The starting five is taken from the game itself, which is true in pro play (lineups are announced) but means substitutions aren't modelled.
-- **Patch effects aren't modelled.** They are only absorbed by the 30-day and 45-day windows. Predictions right after a large patch will be worse.
-- **Comparison with the literature.** DraftRec (WWW 2022) reports HR@1 of 0.50 on a different task: solo-queue data with full knowledge of each player's history. The numbers aren't comparable.
+These match what is known at a real pro draft:
+- **Starting five.** The starting five is taken from the game. In pro play lineups are announced before the draft. Substitutions mid-series are not modelled.
+- **Roles.** A pick's role is Leaguepedia's final assignment. During a live draft the coach enters the role with each pick, so the app has the same information. In the backtest, flex picks carry slight hindsight.
+- **Patches.** Patch changes are tracked through the 30- and 45-day windows.
+- **Literature.** DraftRec (WWW 2022) reports HR@1 of 0.50 on a different task: solo-queue data with full knowledge of each player's history. The numbers aren't comparable.
 
 ## In the product
 

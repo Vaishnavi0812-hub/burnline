@@ -167,4 +167,12 @@ export class ProData {
       backtest: { testGames: f.model.testGames, hit1: metric.hit1, hit5: metric.hit5, hit10: metric.hit10 },
     };
   }
+
+  /** Raw pro records (champion in role, lane matchups, same-team pairs) from tools/predict/strength.ts, with the test that shows they are context, not predictors. */
+  records() {
+    const file = path.join(this.dir, "strength.json");
+    if (!fs.existsSync(file)) return null;
+    const o = JSON.parse(fs.readFileSync(file, "utf8"));
+    return { asOf: o.asOf, records: o.records, evidence: { testGames: o.testGames, results: o.results }, attribution: PRO_ATTRIBUTION };
+  }
 }

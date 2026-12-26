@@ -105,10 +105,24 @@ A tendency is reported only when it is statistically distinguishable from the le
 
 Each finding is shown with its n and z. For example, Cloud9's top laner is away from the fight area in the 20 s before grubs are taken 32% of the time, against 49% for the league (n=161, z=−4.3).
 
+### Counter-setup (prescriptive)
+
+For a scouted opponent and an objective, Burnline answers "how many players should we bring?":
+1. **League table.** Count spawns and takes by our committed players at the spawn (0–5) × their committed players (0–5). This is done for each objective type and gold state, from both teams' perspectives.
+2. **Weighting.** Average each row over this opponent's own commitment histogram for that objective.
+3. **Shrinkage.** Shrink each cell toward its row rate with 8 pseudo-spawns, so thin cells don't swing the answer.
+4. **Sweet spot.** Mark the fewest players within 2 points of the best rate. Rows supported by fewer than 15 spawns are shown faded.
+
+**Validation.** A table built from games before 2026 predicts 2026 objective outcomes from the two commit counts alone with AUC 0.635 (7,256 team-spawns).
+
+**Example.** Against Cloud9's dragon setups, league teams with 3 at the pit took it 66% of the time; a fourth player added 1 point.
+
+This is an association: it describes what happened when teams arrived with N players. It does not claim that sending N players causes the result.
+
 ## 2. Draft forecast (summary)
 
-**Model.** A conditional logit over legal champions at each draft step, with 15 features:
-- player comfort, recent form and rank among still-legal champions, for both teams;
+**Model.** A conditional logit over legal champions at each draft step, with 13 features:
+- player comfort, share and recent form, for both teams;
 - role fit;
 - the meta;
 - team habits.
@@ -116,8 +130,8 @@ Each finding is shown with its n and z. For example, Cloud9's top laner is away 
 **No leakage.** A rolling index ensures every prediction sees only earlier games.
 
 **Results.** Trained on 2025 drafts and tested on all 2,971 2026 drafts:
-- **Picks:** the real pick is in the top 5 48.5% of the time (meta baseline 30.5%) and in the top 10 70.7% of the time.
-- **Bans:** top 5 47.9% (meta 45.4%), widening to a 5–8 point lead in games 3–5.
+- **Picks:** the real pick is in the top 5 48.8% of the time (meta baseline 30.5%) and in the top 10 71.0% of the time.
+- **Bans:** top 5 48.0% (meta 45.4%), widening to a 5–8 point lead in games 3–5.
 
 Full write-up: [DRAFT_PREDICTION.md](DRAFT_PREDICTION.md).
 
@@ -135,6 +149,8 @@ Full write-up: [DRAFT_PREDICTION.md](DRAFT_PREDICTION.md).
 
 Full write-up: [FEARLESS_COST.md](FEARLESS_COST.md).
 
+**Matchups and synergy.** Should the score use champion, lane-matchup and synergy win rates? We tested it: on 2026 games those rates alone predict winners with AUC 0.49, and adding them to team strength (Elo, AUC 0.663) makes predictions slightly worse. They are shown on the draft board as history and kept out of the score. Full write-up: [DRAFT_STRENGTH.md](DRAFT_STRENGTH.md).
+
 ## 4. The brief
 
 The pre-game brief is generated only from a JSON packet of the computed numbers: setup findings, draft dependencies and exhaustion risks.
@@ -148,6 +164,7 @@ The pre-game brief is generated only from a JSON packet of the computed numbers:
 npm run pro:fetch && npm run pro:compile   # optional: refresh Leaguepedia data (already committed)
 npm run pro:backtest                       # draft forecast, about 3 min
 npm run pro:fearless                       # comfort-erosion analysis
+npm run pro:strength                       # matchup / synergy / comfort vs winners, and pro records
 npm run grid:build                         # needs the GRID starter data cloned next to this repo
 npm test                                   # 42 tests
 ```

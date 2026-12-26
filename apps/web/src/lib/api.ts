@@ -163,12 +163,15 @@ export const api = {
   proLedger: (team = "Cloud9") =>
     req<{ matchId: string; tournament: string; date: string; teams: string[]; distinctChampions: number; games: Array<{ game: number; blue: string; red: string; winner: "blue" | "red"; picks: string[] }>; attribution: string; erosion: { series: number; byGame: Array<{ game: number; n: number; meanBurnedComfort: number }> } | null }>("GET", `/api/pro/ledger?team=${encodeURIComponent(team)}`),
   forecast: (seriesId: string) => req<Forecast>("GET", `/api/series/${seriesId}/forecast`),
+  proRecords: () => req<ProRecordsResponse>("GET", "/api/pro/records"),
   proTeams: (q: string) => req<Array<{ name: string; games: number; wins: number; lastPlayed: string; leagues: string[] }>>("GET", `/api/pro/teams?q=${encodeURIComponent(q)}`),
   proImport: (name: string) => req<{ team: Team; dropped: string[]; updated: boolean }>("POST", "/api/pro/import", { name }),
   setupStatus: () => req<SetupStatus>("GET", "/api/setups/status"),
   setupTeams: () => req<SetupTeamSummary[]>("GET", "/api/setups/teams"),
   setupTeam: (id: string) => req<SetupTeam>("GET", `/api/setups/teams/${encodeURIComponent(id)}`),
   setupInstance: (id: string, index: number) => req<SetupInstance>("GET", `/api/setups/teams/${encodeURIComponent(id)}/instances/${index}`),
+  counterSetup: (id: string, kind: ObjectiveKind, gold: "all" | "ahead" | "even" | "behind") =>
+    req<CounterSetup>("GET", `/api/setups/teams/${encodeURIComponent(id)}/counter?kind=${kind}&gold=${gold}`),
   formation: (id: string, kind: ObjectiveKind, moment: "spawn" | "play") =>
     req<Formation>("GET", `/api/setups/teams/${encodeURIComponent(id)}/formation?kind=${kind}&moment=${moment}`),
 };
@@ -181,4 +184,21 @@ export interface Forecast {
   predictions: Array<{ championId: string; p: number }>;
   coverage: { actingPlayersInProData: number; opponentPlayersInProData: number; teamInProData: boolean };
   backtest: { testGames: number; hit1?: number; hit5?: number; hit10?: number };
+}
+
+export interface ProRecordsResponse {
+  asOf: string;
+  records: { champ: Record<string, [number, number]>; matchup: Record<string, [number, number]>; synergy: Record<string, [number, number]> };
+  evidence: { testGames: number; results: Record<string, { auc: number; logLoss: number; n: number }> };
+  attribution: string;
+}
+
+export interface CounterSetup {
+  kind: ObjectiveKind;
+  gold: "all" | "ahead" | "even" | "behind";
+  team: string;
+  spawns: number;
+  opponentHistogram: number[];
+  options: Array<{ committed: number; takeRate: number; support: number }>;
+  validation: { auc: number; logLoss: number; n: number } | null;
 }

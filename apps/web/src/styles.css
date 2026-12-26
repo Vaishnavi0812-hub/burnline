@@ -522,3 +522,12 @@ tr.small-n td { opacity: 0.45; }
 .fc-bar > span { display: block; height: 100%; border-radius: 3px; background: var(--sky); }
 .forecast.first { margin: 0 0 16px; padding: 0 0 14px; border-top: 0; border-bottom: 1px solid var(--line); }
 .rec-sub { margin: 0 0 8px; font-size: 13px; }
+.rec .hist { grid-column: 1 / -1; font-size: 11px; color: var(--text-3); font-family: var(--font-mono); margin-top: 2px; }
+.counter-bars { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+.cb-row { display: grid; grid-template-columns: 58px 1fr 38px; gap: 8px; align-items: center; }
+.cb-row.thin { opacity: 0.4; }
+.cb-bar { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.cb-bar > span { display: block; height: 100%; border-radius: 4px; background: var(--sky); opacity: 0.55; }
+.cb-row.sweet .cb-bar > span { opacity: 1; }
+.cb-row.sweet .mono { color: var(--text-1); font-weight: 600; }
+.seg.sm button { padding: 3px 8px; font-size: 11.5px; }
