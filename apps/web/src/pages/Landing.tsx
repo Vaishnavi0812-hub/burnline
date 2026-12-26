@@ -64,7 +64,12 @@ export default function Landing() {
           {l && (
             <p className="dim" style={{ fontSize: 12, margin: "12px 0 0" }}>
               {l.teams.join(" vs ")}, {l.date.slice(0, 10)}. {l.distinctChampions} different champions across five games: under Fearless nothing repeats, so by game five
-              40 champions are already gone. {l.attribution}
+              40 champions are already gone.
+              {l.erosion && (() => {
+                const g5 = l.erosion.byGame.find((x) => x.game === 5);
+                return g5 ? ` Across ${l.erosion.series.toLocaleString()} pro series, ${Math.round(g5.meanBurnedComfort * 100)}% of a team's top-5 comfort champions are burned by game five.` : "";
+              })()}{" "}
+              {l.attribution}
             </p>
           )}
         </motion.div>

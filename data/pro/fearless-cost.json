@@ -1,0 +1,170 @@
+{
+ "generatedAt": "2026-12-26T12:48:11.954Z",
+ "source": "Leaguepedia pro games (CC BY-SA 3.0)",
+ "definition": "Comfort = each starting player's 5 most-played champions in their role over the 365 days before the series. burnedShare = share of the team's comfort picks burned earlier in the series.",
+ "games": 3218,
+ "series": 1818,
+ "coefficients": {
+  "eloDiffPer100": 0.5308925716718431,
+  "burnedDiff": -0.4113877841417503
+ },
+ "burnedDiff95CI": [
+  -1.041398521596989,
+  0.30639819236446164
+ ],
+ "winProbGainWhen20ptsLessBurned": 0.02036055328090569,
+ "winProbGainWhen20ptsLessBurned95CI": [
+  -0.015315117314978033,
+  0.051882504409925256
+ ],
+ "fit": {
+  "withBurn": {
+   "n": 3218,
+   "logLoss": 0.6456204541013407,
+   "brier": 0.22696010150968154,
+   "auc": 0.6702669657574721,
+   "accuracy": 0.6264760720944687,
+   "calibration": [
+    {
+     "bin": 1,
+     "predicted": 0.1664496885667793,
+     "observed": 0.15625,
+     "n": 32
+    },
+    {
+     "bin": 2,
+     "predicted": 0.2600273542814805,
+     "observed": 0.30714285714285716,
+     "n": 140
+    },
+    {
+     "bin": 3,
+     "predicted": 0.356135279467736,
+     "observed": 0.34210526315789475,
+     "n": 380
+    },
+    {
+     "bin": 4,
+     "predicted": 0.45530094443189895,
+     "observed": 0.4407514450867052,
+     "n": 692
+    },
+    {
+     "bin": 5,
+     "predicted": 0.5489386851732011,
+     "observed": 0.5474040632054176,
+     "n": 886
+    },
+    {
+     "bin": 6,
+     "predicted": 0.6474695280889796,
+     "observed": 0.6650563607085346,
+     "n": 621
+    },
+    {
+     "bin": 7,
+     "predicted": 0.7427613151974352,
+     "observed": 0.7479224376731302,
+     "n": 361
+    },
+    {
+     "bin": 8,
+     "predicted": 0.8359316585167604,
+     "observed": 0.8350515463917526,
+     "n": 97
+    },
+    {
+     "bin": 9,
+     "predicted": 0.9121847725255444,
+     "observed": 0.6666666666666666,
+     "n": 9
+    }
+   ]
+  },
+  "eloOnly": {
+   "n": 3218,
+   "logLoss": 0.6457661261066479,
+   "brier": 0.22705018471888566,
+   "auc": 0.6698080272447361,
+   "accuracy": 0.6283405842137973,
+   "calibration": [
+    {
+     "bin": 1,
+     "predicted": 0.16658913140668566,
+     "observed": 0.15151515151515152,
+     "n": 33
+    },
+    {
+     "bin": 2,
+     "predicted": 0.2609241425021388,
+     "observed": 0.3,
+     "n": 140
+    },
+    {
+     "bin": 3,
+     "predicted": 0.3568827691510134,
+     "observed": 0.34564643799472294,
+     "n": 379
+    },
+    {
+     "bin": 4,
+     "predicted": 0.45483623781237986,
+     "observed": 0.43567251461988304,
+     "n": 684
+    },
+    {
+     "bin": 5,
+     "predicted": 0.5485967269071872,
+     "observed": 0.5538116591928252,
+     "n": 892
+    },
+    {
+     "bin": 6,
+     "predicted": 0.6477742229519374,
+     "observed": 0.6571879936808847,
+     "n": 633
+    },
+    {
+     "bin": 7,
+     "predicted": 0.7437552075310457,
+     "observed": 0.7528409090909091,
+     "n": 352
+    },
+    {
+     "bin": 8,
+     "predicted": 0.836174614002495,
+     "observed": 0.845360824742268,
+     "n": 97
+    },
+    {
+     "bin": 9,
+     "predicted": 0.9133110503026027,
+     "observed": 0.625,
+     "n": 8
+    }
+   ]
+  }
+ },
+ "byGame": [
+  {
+   "game": 2,
+   "n": 1817,
+   "meanBurnedComfort": 0.202
+  },
+  {
+   "game": 3,
+   "n": 1010,
+   "meanBurnedComfort": 0.379
+  },
+  {
+   "game": 4,
+   "n": 278,
+   "meanBurnedComfort": 0.532
+  },
+  {
+   "game": 5,
+   "n": 113,
+   "meanBurnedComfort": 0.646
+  }
+ ]
+}

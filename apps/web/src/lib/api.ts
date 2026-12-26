@@ -161,7 +161,7 @@ export const api = {
     }>("GET", `/api/series/${id}/setups`),
   proStatus: () => req<{ available: boolean; games?: number; teams?: number; attribution?: string }>("GET", "/api/pro/status"),
   proLedger: (team = "Cloud9") =>
-    req<{ matchId: string; tournament: string; date: string; teams: string[]; distinctChampions: number; games: Array<{ game: number; blue: string; red: string; winner: "blue" | "red"; picks: string[] }>; attribution: string }>("GET", `/api/pro/ledger?team=${encodeURIComponent(team)}`),
+    req<{ matchId: string; tournament: string; date: string; teams: string[]; distinctChampions: number; games: Array<{ game: number; blue: string; red: string; winner: "blue" | "red"; picks: string[] }>; attribution: string; erosion: { series: number; byGame: Array<{ game: number; n: number; meanBurnedComfort: number }> } | null }>("GET", `/api/pro/ledger?team=${encodeURIComponent(team)}`),
   forecast: (seriesId: string) => req<Forecast>("GET", `/api/series/${seriesId}/forecast`),
   proTeams: (q: string) => req<Array<{ name: string; games: number; wins: number; lastPlayed: string; leagues: string[] }>>("GET", `/api/pro/teams?q=${encodeURIComponent(q)}`),
   proImport: (name: string) => req<{ team: Team; dropped: string[]; updated: boolean }>("POST", "/api/pro/import", { name }),

@@ -100,7 +100,16 @@ export class ProData {
       distinctChampions: champions.size,
       games: pick.map((x) => ({ game: x.game, blue: x.blue.team, red: x.red.team, winner: x.winner, picks: [...x.blue.picks, ...x.red.picks].map((p) => p.championId) })),
       attribution: PRO_ATTRIBUTION,
+      erosion: this.erosion(),
     };
+  }
+
+  /** Share of top-5 comfort champions already burned by game number (from tools/predict/fearless-cost.ts), if computed. */
+  private erosion(): { series: number; byGame: Array<{ game: number; n: number; meanBurnedComfort: number }> } | null {
+    const file = path.join(this.dir, "fearless-cost.json");
+    if (!fs.existsSync(file)) return null;
+    const o = JSON.parse(fs.readFileSync(file, "utf8"));
+    return { series: o.series, byGame: o.byGame };
   }
 
   /** Learned draft model (data/pro/draft-model.json, from `npm run pro:backtest`) and the index it reads. */
