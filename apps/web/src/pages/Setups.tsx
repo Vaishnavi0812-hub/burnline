@@ -29,7 +29,7 @@ function Unavailable({ st }: { st: Extract<SetupStatus, { available: false }> })
       <p className="muted">
         Setup scouting is computed on this machine from the official Sky's The Limit GRID data. That data is licensed for the hackathon only, so it is never bundled with Burnline. Build it once:
       </p>
-      <pre className="code">{st.howTo.join("\n")}</pre>
+      <pre className="code" style={{ maxWidth: "100%", overflowX: "auto", whiteSpace: "pre" }}>{st.howTo.join("\n")}</pre>
       <p className="dim">Then restart the server. Extraction takes about five minutes for all 745 series.</p>
     </div>
   );

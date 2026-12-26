@@ -1,25 +1,10 @@
-# Strategy notes (internal)
+# Strategy and decision record
 
-Research and decision record behind Burnline. Dated 2026-12-26.
+How Burnline's scope was chosen, and how it changed once real data was available. Last updated 2026-12-26.
 
 ## 1. What the competition asks for
 
-The Devpost site (cloud9.devpost.com) blocks automated fetching, so the facts below come from secondary sources that summarise it. **Verify each item on the official rules page before submitting.**
-
-| Item | Finding | Source |
-|---|---|---|
-| Dates | Open Nov 17 2026 → submissions due **Jan 12 2027, 11:00 AM PT**; judging Jan 27–Feb 3; winners ~Feb 8 2027 | USC Viterbi, StartupGrantsIndia |
-| Categories | 1) VALORANT / Game Changers: tactical scouting, utility placement, operator profiler · 2) **LoL: macro scouting & draft management, including Fearless Draft** · 3) Event mini game (Rider recommended) | USC Viterbi, StartupGrantsIndia |
-| Bonus | Best AI-Powered Workflow Story (JetBrains Air / Junie) | USC Viterbi, StartupGrantsIndia |
-| Prizes | $25k total: per category $6,000 + GDC trip + JetBrains All Products Pack; runner-up $2,000; bonus $1,000 | StartupGrantsIndia |
-| Judging | Technological implementation (incl. JetBrains tool use), design, potential impact, quality of idea, presentation. **No weights published** (2025 edition: equally weighted) | StartupGrantsIndia, 2025 Devpost rules |
-| Must | Build or significantly update a working app with ≥1 JetBrains IDE/tool; public repo with OSI licence; demo; ≤3-min video; description of JetBrains tools used | StartupGrantsIndia |
-| Data | GRID official LoL/VALORANT data available but **optional**; Riot API reportedly allowed alongside | USC, GitHub issue (second-hand) |
-| Discord (unverified) | Committing `.junie/`, `.run/` encouraged as evidence of tool use; Junie not mandatory | GitHub issue pth3231/sky-the-limit-2026#18 |
-
-**Unknowns to confirm:** exact judging weights, whether the 3-min limit is strict, GRID access procedure, whether a hosted demo is required or a runnable repo suffices.
-
-Sources: [JetBrains blog](https://blog.jetbrains.com/blog/2026/11/17/sky-s-the-limit-the-cloud9-jetbrains-global-hackathon-is-back/) (unreadable by fetcher), [USC Viterbi](https://viterbicareers.usc.edu/cloud9-x-jetbrains-skys-the-limit-hackathon-2026/), [StartupGrantsIndia](https://www.startupgrantsindia.com/cloud9-jetbrains-hackathon-2026), [2025 rules](https://cloud9-25.devpost.com/rules), [Riot: Fearless Draft takes over 2025](https://www.leagueoflegends.com/en-us/news/fearless-draft-takes-over-2025/).
+The confirmed rules, the 2025 edition, the field of public entries and the literature are summarised in [RESEARCH.md](RESEARCH.md). Stage One is pass/fail: the project must fit the theme and use at least one JetBrains tool. Stage Two scores five equally weighted criteria: technological implementation, design, potential impact, quality of idea and presentation.
 
 ## 2. Concepts considered
 
@@ -40,31 +25,46 @@ Scored 1–5 against the five published criteria (equal weight, matching the 202
 | 11 | Booth game: crowd-predicted live draft | 3 | 3 | 4 | 3 | 4 | 3 | none | low | 17 |
 | 12 | Booth reaction/aim arcade | 3 | 4 | 4 | 2 | 1 | 5 | none | **very high** | 16 |
 
-### Why #1
-* **It matches the brief exactly.** Category 2 names Fearless Draft. Fearless creates a new planning problem across the whole series, and per-game tools ignore it.
-* **It isn't crowded.** Public repos from this edition are single-game draft rooms or draft mini-games. Nobody we found models burn cost and steal risk across games.
-* **It holds up without private data.** The value model works on coach-entered pools, which is how staffs already track pools. GRID improves it but isn't required. Demo data is fictional and labelled.
-* **Technical depth is visible:** exact future-value maths, a probability DP for game weights, a seeded Monte Carlo simulator, explainable decomposition, and a shared engine running in both the browser and the server.
-* **Cloud9 value:** usable before the next match (pool allocation across a Bo5) and during it (live board). This mirrors the USC framing: "tools real Cloud9 coaches could use before their next match."
-* **Reusable for the mini-game:** concept #10 could later reuse the engine as an opponent.
+### What we chose, and how it changed
+
+We started with **#1, the Fearless series planner**:
+- It matches the Category 2 brief, which names Fearless Draft.
+- No public entry models burn cost and steal risk across games.
+- It works on coach-entered pools.
+
+The first build ran on fictional demo rosters, which was its biggest weakness.
+
+Two things changed the plan:
+1. **The official GRID hackathon data carries all ten player positions on every event.** That removed #3's data risk: objective setups could be measured from official data, and the one published attempt had to use broadcast video. #3 became the headline feature: setup reconstruction, xObj, team fingerprints and replays.
+2. **Leaguepedia's public pro data (CC BY-SA)** gave real rosters and pools for 202 teams and 5,784 full draft orders. #1 now runs on real teams, and a learned next-pick forecast was added with a leakage-free backtest.
+
+The result covers both Category 2 blueprints, macro scouting and draft management, in one prep workflow, and every claim is tested on later games than the models were trained on.
 
 ## 3. Judge-level self-assessment
 
-Strengths
-* One clear thesis ("every pick burns") carried through the landing page, the model, the visuals and the brief.
-* Explainability: every score decomposes into four components with reasons, and the weights are user-tunable.
-* Honesty: data-provenance pills, fictional-demo labels, a deterministic brief fallback, and GRID marked unverified.
-* Engineering: strict TypeScript, 27 unit/API tests, plus a 12-request JetBrains HTTP Client suite that runs green via `ijhttp`.
+**Strengths**
+- **Novelty.** Objective-setup scouting from official positional data is not done by public tools or by other entries we found, and xObj gives it a measurable payoff: held-out AUC rises from 0.720 to 0.783.
+- **Evidence.** Each model has a time-split evaluation, baselines and calibration, and the negative results are published:
+  - the Fearless-rank features add nothing to the draft forecast;
+  - the win cost of burned comfort is not significant.
+- **Real data throughout.** The app opens on a real Cloud9 vs Team Liquid series. Its findings about Cloud9 come with n and z.
+- **Engineering.** Pure shared engine, strict TypeScript, 42 tests, a JetBrains HTTP Client suite and reproducible pipelines.
 
-Weaknesses and what would beat us
-1. **No real pro data in the demo.** A competitor with GRID-verified pools would feel more real. → Get a GRID key, verify `grid.ts`, and import a real opponent before recording the demo.
-2. **Comfort-only model.** No matchup or synergy terms. → Future: a matchup prior from GRID drafts (team-composition win rates).
-3. **JetBrains evidence depends on actual IDE use.** The repo has `.junie/`, `.run/` and the HTTP suite, but the team must build and iterate in a JetBrains IDE (WebStorm/IntelliJ + Junie) and say so honestly in the submission. That is also the content for the AI-workflow bonus.
-4. **Simulation outcome model is simple.** It is explicitly framed as pool erosion, not match prediction.
-5. **No auth / multi-tenant.** Fine for a staff tool on a private network; mention it in the roadmap.
+**Weaknesses and what could beat us**
+1. **The JetBrains evidence depends on real IDE use by the team.** `.junie/`, `.run/` and `http/` exist, but development must continue in WebStorm or IntelliJ with Junie and be described honestly. This is a Stage One pass/fail item.
+2. **The setup analysis can't be hosted publicly,** because the GRID data licence forbids it. Judges see it in the video or run it locally. Only the Leaguepedia-based features can go on a public demo.
+3. **Draft value is comfort-only.** There are no matchup or synergy terms. The forecast reaches 48.5% top-5, which is useful but not oracle-like.
+4. **Setups are descriptive, not prescriptive.** We show the trade a team made but don't yet recommend a setup.
+5. **No authentication or multi-tenancy.**
 
-## 4. Next steps before submission (owner: team)
-1. (Done) Replaced the unverified live-GRID adapter with the official GRID hackathon files plus Leaguepedia pro data.
-2. Configure Anthropic credentials and check Claude brief quality on a real series.
-3. Do the remaining development inside WebStorm/IntelliJ with Junie; keep `.junie/` and `.run/` committed.
-4. Record the demo: landing → demo series → draft G1 with recs → record result → plan tab steal risk → scouting denial targets → brief.
+## 4. Before submission (owner: team)
+1. Continue development in WebStorm or IntelliJ IDEA with Junie, commit `.idea/` shared settings, and record how Junie was used in `AI_SHOWCASE.md`.
+2. Configure Anthropic credentials with data retention set as the GRID licence requires, and check brief quality on the C9 vs TL series.
+3. Record the under-3-minute video:
+   1. the C9 setup findings;
+   2. a dragon replay;
+   3. the xObj model card;
+   4. the Fearless ledger;
+   5. a live draft with the forecast;
+   6. the brief.
+4. Fill in the Devpost form: category 2, repo URL, video, the JetBrains tools used.
