@@ -3,14 +3,15 @@
 # Each request asserts on the response, so this file doubles as an end-to-end smoke test.
 # CLI: ijhttp --env-file http/http-client.env.json --env dev http/burnline.http
 
-### 1. Health: Data Dragon, GRID and AI status are reported honestly
+### 1. Health: Data Dragon, pro data, GRID setups and AI status are reported honestly
 GET {{host}}/api/health
 
 > {%
     client.test("server is healthy", () => {
         client.assert(response.status === 200, "status");
         client.assert(response.body.ddragon.champions > 150, "champion catalog loaded");
-        client.assert(response.body.grid.verified === false, "GRID adapter is not claimed as verified");
+        client.assert(response.body.pro.available === true, "public pro data loaded");
+        client.assert(typeof response.body.setups.available === "boolean", "GRID setup status reported");
     });
 %}
 

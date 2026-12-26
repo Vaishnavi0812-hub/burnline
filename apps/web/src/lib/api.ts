@@ -27,7 +27,8 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
 export interface Health {
   ok: boolean;
   ddragon: { version: string; source: "live" | "cache"; champions: number };
-  grid: { configured: boolean; verified: boolean };
+  pro: { available: boolean; games?: number };
+  setups: { available: boolean; games?: number };
   ai: { available: boolean; reason: string };
 }
 
@@ -47,16 +48,6 @@ export interface Brief {
   content: BriefContent;
   note?: string;
   packet?: unknown;
-}
-
-export interface GridImport {
-  teamName: string;
-  gamesCounted: number;
-  seriesScanned: number;
-  seriesRequested: number;
-  players: Array<{ gridPlayerId: string; handle: string; games: number; champions: Array<{ championId: string; games: number; wins: number; suggestedTier: "S" | "A" | "B" | "C" }> }>;
-  topBans: Array<{ championId: string; count: number }>;
-  unresolvedChampions: string[];
 }
 
 export interface SetupEvaluation {
@@ -153,12 +144,30 @@ export const api = {
   scout: (id: string, team: string, p: number) => req<TeamScout>("GET", `/api/series/${id}/scout?team=${encodeURIComponent(team)}&p=${p}`),
   latestBrief: (id: string) => req<Brief | null>("GET", `/api/series/${id}/brief`),
   brief: (id: string, weights: EngineWeights) => req<Brief>("POST", `/api/series/${id}/brief`, { weights, withSimulation: true }),
-  gridTeams: (q: string) => req<Array<{ id: string; name: string; nameShortened?: string }>>("GET", `/api/grid/teams?q=${encodeURIComponent(q)}`),
+  seriesSetups: (id: string) =>
+    req<{
+      available: boolean;
+      teams: Array<{
+        teamId: string;
+        teamName: string;
+        setup: {
+          setupTeamId: string;
+          name: string;
+          games: number;
+          findings: Finding[];
+          kinds: Array<{ kind: ObjectiveKind; n: number; takeRate: number; leagueTakeRate: number; readyRate: number; leagueReadyRate: number; concedeRate: number; setupAdded: number; execution: number }>;
+        } | null;
+      }>;
+    }>("GET", `/api/series/${id}/setups`),
+  proStatus: () => req<{ available: boolean; games?: number; teams?: number; attribution?: string }>("GET", "/api/pro/status"),
+  proLedger: (team = "Cloud9") =>
+    req<{ matchId: string; tournament: string; date: string; teams: string[]; distinctChampions: number; games: Array<{ game: number; blue: string; red: string; winner: "blue" | "red"; picks: string[] }>; attribution: string }>("GET", `/api/pro/ledger?team=${encodeURIComponent(team)}`),
+  proTeams: (q: string) => req<Array<{ name: string; games: number; wins: number; lastPlayed: string; leagues: string[] }>>("GET", `/api/pro/teams?q=${encodeURIComponent(q)}`),
+  proImport: (name: string) => req<{ team: Team; dropped: string[]; updated: boolean }>("POST", "/api/pro/import", { name }),
   setupStatus: () => req<SetupStatus>("GET", "/api/setups/status"),
   setupTeams: () => req<SetupTeamSummary[]>("GET", "/api/setups/teams"),
   setupTeam: (id: string) => req<SetupTeam>("GET", `/api/setups/teams/${encodeURIComponent(id)}`),
   setupInstance: (id: string, index: number) => req<SetupInstance>("GET", `/api/setups/teams/${encodeURIComponent(id)}/instances/${index}`),
   formation: (id: string, kind: ObjectiveKind, moment: "spawn" | "play") =>
     req<Formation>("GET", `/api/setups/teams/${encodeURIComponent(id)}/formation?kind=${kind}&moment=${moment}`),
-  gridImport: (gridTeamId: string, seriesCount: number) => req<GridImport>("POST", "/api/grid/import", { gridTeamId, seriesCount }),
 };

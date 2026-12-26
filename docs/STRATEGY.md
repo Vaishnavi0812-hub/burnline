@@ -64,7 +64,7 @@ Weaknesses and what would beat us
 5. **No auth / multi-tenant.** Fine for a staff tool on a private network; mention it in the roadmap.
 
 ## 4. Next steps before submission (owner: team)
-1. Obtain a GRID key → run Import from GRID → fix any schema mismatch in `grid.ts` → flip `verified` to true.
+1. (Done) Replaced the unverified live-GRID adapter with the official GRID hackathon files plus Leaguepedia pro data.
 2. Configure Anthropic credentials and check Claude brief quality on a real series.
 3. Do the remaining development inside WebStorm/IntelliJ with Junie; keep `.junie/` and `.run/` committed.
 4. Record the demo: landing → demo series → draft G1 with recs → record result → plan tab steal risk → scouting denial targets → brief.

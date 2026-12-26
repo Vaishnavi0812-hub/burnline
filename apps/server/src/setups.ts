@@ -126,6 +126,41 @@ export class SetupData {
     return { id: t.id, name: t.name, games: t.games, events: t.events, profile: t.profile, findings: t.findings, league: d.league, instances: t.instances };
   }
 
+  /**
+   * Find the GRID team behind a roster name from another source
+   * (Leaguepedia "Cloud9" -> GRID "Cloud9 Kia"). Exact match first, then containment; most games wins.
+   */
+  matchTeam(name: string) {
+    const d = this.load();
+    if (!d) return null;
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const n = norm(name);
+    if (!n) return null;
+    const exact = d.teams.find((t) => norm(t.name) === n);
+    if (exact) return exact;
+    const cands = d.teams.filter((t) => norm(t.name).startsWith(n) || n.startsWith(norm(t.name)) || norm(t.name).includes(n));
+    return cands.sort((a, b) => b.games - a.games)[0] ?? null;
+  }
+
+  /** Compact macro summary of a team for the series workspace and the coach brief. */
+  summary(name: string) {
+    const t = this.matchTeam(name);
+    if (!t) return null;
+    const d = this.load()!;
+    const league = d.league as { kinds: Array<{ kind: ObjectiveKind; takeRate: number; readyRate: number; concedeRate: number }> };
+    const prof = t.profile as { kinds: Array<{ kind: ObjectiveKind; n: number; takeRate: number; readyRate: number; concedeRate: number; setupAdded: number; execution: number }> };
+    return {
+      setupTeamId: t.id,
+      name: t.name,
+      games: t.games,
+      findings: (t.findings as Array<{ kind: ObjectiveKind; text: string; z: number; n: number }>).slice(0, 6),
+      kinds: prof.kinds.map((k) => {
+        const l = league.kinds.find((x) => x.kind === k.kind);
+        return { kind: k.kind, n: k.n, takeRate: k.takeRate, leagueTakeRate: l?.takeRate ?? 0.5, readyRate: k.readyRate, leagueReadyRate: l?.readyRate ?? 0, concedeRate: k.concedeRate, setupAdded: k.setupAdded, execution: k.execution };
+      }),
+    };
+  }
+
   private series(seriesId: string): StoredSeries | null {
     if (!/^\d+$/.test(seriesId)) return null;
     let s = this.cache.get(seriesId);

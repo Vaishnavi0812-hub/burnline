@@ -45,9 +45,13 @@ function StatusPills() {
         Data Dragon {health.ddragon.version}
         {health.ddragon.source === "cache" ? " (cached)" : ""}
       </span>
-      <span className={`pill ${health.grid.configured ? "ok" : "off"}`} title={health.grid.configured ? "GRID key configured on the server" : "Set GRID_API_KEY on the server to import official esports data"}>
+      <span className={`pill ${health.pro.available ? "ok" : "off"}`} title="Public pro match data from Leaguepedia (CC BY-SA 3.0)">
         <span className="dot" />
-        GRID {health.grid.configured ? "connected" : "not configured"}
+        {health.pro.available ? `Pro data · ${health.pro.games?.toLocaleString()} games` : "Pro data missing"}
+      </span>
+      <span className={`pill ${health.setups.available ? "ok" : "off"}`} title="Objective setups from the official GRID hackathon data, kept on this machine">
+        <span className="dot" />
+        {health.setups.available ? `GRID setups · ${health.setups.games?.toLocaleString()} games` : "GRID setups not built"}
       </span>
       <span className={`pill ${health.ai.available ? "ok" : "off"}`} title={health.ai.reason}>
         <span className="dot" />

@@ -34,7 +34,8 @@ All of this is in [`packages/engine`](packages/engine/src) as pure, tested TypeS
 | Source | Status |
 |---|---|
 | **Riot Data Dragon** (champion list, names, icons) | Real, live, cached to disk for offline use. No key needed. |
-| **GRID official esports data** | Real data when `GRID_API_KEY` is set. The adapter is written against GRID's Central Data + Series State GraphQL APIs but **has not been verified against a live key yet**. Errors from GRID are shown verbatim, and all queries live in [`apps/server/src/grid.ts`](apps/server/src/grid.ts). |
+| **GRID official esports data** | The official hackathon GRID files (LoL, 745 series) are read from a local clone and never committed, per the data licence. `npm run grid:build` turns them into per-team objective-setup profiles and the xObj model. |
+| **Leaguepedia** | 5,977 public pro games (2025–2026), CC BY-SA 3.0, committed in `data/pro/`. Real rosters and champion pools for the Fearless planner. |
 | **CSV / manual pools** | Whatever the staff enters; tagged `csv` / `manual`. |
 | **Demo rosters** (Team Nimbus, Basalt Gaming) | **Fictional.** Invented players and pools, tagged `source: "demo"` and labelled throughout the UI. They do not describe any real player. |
 
@@ -46,7 +47,7 @@ Requirements: Node.js 22.5+ (uses the built-in `node:sqlite`).
 
 ```bash
 npm install
-cp .env.example .env      # optional: GRID_API_KEY, Anthropic credentials
+cp .env.example .env      # optional: Anthropic credentials, STL_DATA_DIR
 npm run dev               # API on :8787, web on http://localhost:5173
 ```
 

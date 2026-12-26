@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { ROLES, type PoolEntry, type Role, type Team, type Tier } from "@burnline/engine";
-import { api, type GridImport, type TeamInput } from "../lib/api";
+import { api, type TeamInput } from "../lib/api";
 import { useApp } from "../lib/store";
 import { ChampIcon, ChampionPicker, ErrorBox, Modal, Skeleton, Spinner, TierBadge } from "../components/ui";
 
@@ -21,7 +21,6 @@ export default function TeamEditor() {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [csvOpen, setCsvOpen] = useState(false);
-  const [gridOpen, setGridOpen] = useState(false);
 
   useEffect(() => {
     if (isNew) {
@@ -94,9 +93,6 @@ export default function TeamEditor() {
         <div className="row wrap">
           {!isNew && <button className="btn ghost danger" onClick={remove}>Delete</button>}
           <button className="btn" onClick={() => setCsvOpen(true)} disabled={isNew} title={isNew ? "Save the team first" : undefined}>Import CSV</button>
-          <button className="btn" onClick={() => setGridOpen(true)} title={health?.grid.configured ? "Import from official GRID esports data" : "GRID_API_KEY not configured on the server"}>
-            Import from GRID
-          </button>
           <button className="btn primary" onClick={save} disabled={saving || !dirty}>{saving && <Spinner />} {dirty ? "Save changes" : "Saved"}</button>
         </div>
       </div>
@@ -164,25 +160,6 @@ export default function TeamEditor() {
           }}
         />
       )}
-      <GridModal
-        open={gridOpen}
-        onClose={() => setGridOpen(false)}
-        configured={!!health?.grid.configured}
-        onApply={(mapping, imp) => {
-          update((t) => ({
-            ...t,
-            name: t.name || imp.teamName,
-            source: "grid",
-            players: t.players.map((p) => {
-              const src = imp.players.find((x) => x.gridPlayerId === mapping[p.role]);
-              if (!src) return p;
-              return { ...p, handle: src.handle, pool: src.champions.map((c) => ({ championId: c.championId, tier: c.suggestedTier, games: c.games, wins: c.wins, source: "grid" as const })) };
-            }),
-          }));
-          toast("ok", "GRID data applied. Review the tiers, then save.");
-          setGridOpen(false);
-        }}
-      />
     </div>
   );
 }
@@ -228,101 +205,6 @@ function CsvModal({ open, onClose, teamId, dirty, onImported }: { open: boolean;
           {errors.slice(0, 8).map((e) => <div key={e}>{e}</div>)}
         </div>
       )}
-    </Modal>
-  );
-}
-
-function GridModal({ open, onClose, configured, onApply }: { open: boolean; onClose: () => void; configured: boolean; onApply: (mapping: Record<Role, string>, imp: GridImport) => void }) {
-  const [q, setQ] = useState("");
-  const [results, setResults] = useState<Array<{ id: string; name: string }> | null>(null);
-  const [imp, setImp] = useState<GridImport | null>(null);
-  const [mapping, setMapping] = useState<Record<Role, string>>({ TOP: "", JUNGLE: "", MID: "", BOT: "", SUPPORT: "" });
-  const [count, setCount] = useState(10);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const search = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      setResults(await api.gridTeams(q));
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const load = async (gridTeamId: string) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const r = await api.gridImport(gridTeamId, count);
-      setImp(r);
-      const m = { TOP: "", JUNGLE: "", MID: "", BOT: "", SUPPORT: "" } as Record<Role, string>;
-      ROLES.forEach((role, i) => (m[role] = r.players[i]?.gridPlayerId ?? ""));
-      setMapping(m);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal open={open} onClose={onClose}>
-      <h2>Import from GRID</h2>
-      <p className="muted" style={{ marginTop: 0 }}>
-        Pulls a team's recent official LoL series from GRID and builds per-player champion records. Tiers are suggested from games played and win rate; review them before saving.
-      </p>
-      {!configured && (
-        <div className="note-box ember">
-          GRID is not configured. Set <span className="mono">GRID_API_KEY</span> in the server's <span className="mono">.env</span> (hackathon entrants can request access) and restart the server.
-        </div>
-      )}
-      {configured && (
-        <div className="stack">
-          <div className="note-box" style={{ fontSize: 12 }}>The GRID adapter has not yet been verified against the live API. Any schema error from GRID is shown here verbatim.</div>
-          {!imp && (
-            <>
-              <div className="row">
-                <input className="input" style={{ flex: 1 }} placeholder="Team name, e.g. Cloud9" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && q.trim().length >= 2 && search()} />
-                <select className="select" value={count} onChange={(e) => setCount(Number(e.target.value))} aria-label="Series to scan">
-                  {[5, 10, 20].map((n) => <option key={n} value={n}>last {n} series</option>)}
-                </select>
-                <button className="btn primary" onClick={search} disabled={busy || q.trim().length < 2}>{busy && <Spinner />} Search</button>
-              </div>
-              {results?.length === 0 && <p className="dim">No GRID teams match.</p>}
-              {results?.map((t) => (
-                <button key={t.id} className="btn" style={{ justifyContent: "space-between" }} onClick={() => load(t.id)} disabled={busy}>
-                  {t.name} <span className="mono dim">{t.id}</span>
-                </button>
-              ))}
-            </>
-          )}
-          {imp && (
-            <>
-              <div className="muted">
-                <strong style={{ color: "var(--text)" }}>{imp.teamName || "Team"}</strong>: {imp.gamesCounted} games from {imp.seriesScanned}/{imp.seriesRequested} series.
-                {imp.unresolvedChampions.length > 0 && <> Unrecognised champions skipped: {imp.unresolvedChampions.join(", ")}.</>}
-              </div>
-              {ROLES.map((role) => (
-                <div key={role} className="row">
-                  <span className="role-tag" style={{ width: 80, paddingTop: 0 }}>{role}</span>
-                  <select className="select" style={{ flex: 1 }} value={mapping[role]} onChange={(e) => setMapping({ ...mapping, [role]: e.target.value })}>
-                    <option value="">— keep current —</option>
-                    {imp.players.map((p) => <option key={p.gridPlayerId} value={p.gridPlayerId}>{p.handle} · {p.games} games · {p.champions.length} champions</option>)}
-                  </select>
-                </div>
-              ))}
-              <div className="row" style={{ justifyContent: "flex-end" }}>
-                <button className="btn ghost" onClick={() => setImp(null)}>Back</button>
-                <button className="btn primary" onClick={() => onApply(mapping, imp)}>Apply to roster</button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-      {error && <div className="error-box" style={{ marginTop: 12 }}>{error}</div>}
     </Modal>
   );
 }

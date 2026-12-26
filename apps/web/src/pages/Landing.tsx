@@ -1,82 +1,72 @@
-import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { applyAction, buildContext, createNextGame, DEFAULT_WEIGHTS, DEMO_TEAMS, legalChampions, nextStep, recommend, sideTeam, type Series } from "@burnline/engine";
-import { useApp } from "../lib/store";
+import { api } from "../lib/api";
+import { useApp, useLoad } from "../lib/store";
 import { ChampIcon } from "../components/ui";
 
-/** Run the real engine on the fictional demo rosters: a full hard-Fearless Bo5, both sides auto-drafting. */
-function useDemoLedger() {
-  const { champions } = useApp();
-  return useMemo(() => {
-    if (!champions.length) return [];
-    const all = champions.map((c) => c.id);
-    const s: Series = { id: "x", name: "", teamAId: DEMO_TEAMS[0]!.id, teamBId: DEMO_TEAMS[1]!.id, bestOf: 5, fearless: "hard", games: [], createdAt: "" };
-    const rows: string[][] = [];
-    for (let n = 1; n <= 5; n++) {
-      let g = createNextGame(s);
-      s.games.push(g);
-      while (g.actions.length < 20) {
-        const r = recommend(buildContext(s, g, DEMO_TEAMS, DEFAULT_WEIGHTS), 1)[0];
-        const step = nextStep(g)!;
-        // Pools exhausted: an off-pool pick, exactly what happens to real teams deep in a Fearless Bo5
-        const fallback = step.type === "pick" && !r ? legalChampions(s, g, sideTeam(g, step.side), all)[0] ?? "" : "";
-        g = applyAction(s, g, { championId: r?.championId ?? fallback, role: r?.role });
-        s.games[n - 1] = g;
-      }
-      s.games[n - 1] = { ...g, winnerTeamId: n % 2 ? s.teamBId : s.teamAId };
-      rows.push(g.actions.filter((a) => a.type === "pick").map((a) => a.championId));
-    }
-    return rows;
-  }, [champions]);
-}
+/** "Karmine Corp" → "KC", "Cloud9" → "Cloud9". */
+const short = (name: string) => (name.includes(" ") ? name.split(" ").map((w) => w[0]).join("").slice(0, 3).toUpperCase() : name.slice(0, 6));
 
 export default function Landing() {
-  const rows = useDemoLedger();
+  const ledger = useLoad(() => api.proLedger("Cloud9"), []);
+  const l = ledger.data;
+  const { health } = useApp();
+  const gridGames = health?.setups.available ? health.setups.games?.toLocaleString() : null;
+  const proGames = health?.pro.available ? health.pro.games?.toLocaleString() : null;
   return (
     <div>
       <section className="hero">
         <div>
-          <span className="pill sky">League of Legends · Fearless Draft</span>
+          <span className="pill sky">League of Legends · pro coaching staff</span>
           <h1>
-            Every pick burns.
+            Scout the setup,
             <br />
-            <span className="grad">Plan the whole series.</span>
+            <span className="grad">not just the scoreboard.</span>
           </h1>
           <p className="lead">
-            Under Fearless Draft a champion played in game one is gone for the rest of the series, for both teams. Burnline is the coaching staff's war room for
-            that economy: it prices every pick against the games still to come, simulates how pools erode, and shows which comfort picks the opponent can steal.
+            Objective stats tell you who took the dragon. Burnline shows how many players each team had at the pit when it spawned, who was missing, and how
+            much that positioning was worth, from official GRID positional data{gridGames ? ` across ${gridGames} pro games` : ""}. Then it carries that scouting into a Fearless Draft
+            planner that prices every pick against the games still to come.
           </p>
           <div className="row wrap">
-            <Link to="/series/demo-series" className="btn primary lg">
-              Open the demo series →
+            <Link to="/setups" className="btn primary lg">
+              Scout objective setups →
             </Link>
-            <Link to="/teams" className="btn lg">
-              Set up your roster
+            <Link to="/series/c9-vs-tl" className="btn lg">
+              Plan C9 vs TL Fearless Bo5
             </Link>
           </div>
           <p className="dim" style={{ fontSize: 12, marginTop: 14 }}>
-            Demo rosters are fictional. Plug in your own pools, CSV, or official GRID data.
+            Built on real data{gridGames ? `: ${gridGames} pro games of official GRID positional feeds` : ""}{proGames ? ` and ${proGames} public pro drafts` : ""}. Nothing in the analysis is simulated.
           </p>
         </div>
         <motion.div className="ledger-visual" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           <div className="row between" style={{ marginBottom: 14 }}>
-            <span className="eyebrow">Burn ledger · engine-drafted Bo5</span>
-            <span className="pill demo">fictional teams</span>
+            <span className="eyebrow">Burn ledger · {l ? l.tournament : "real pro series"}</span>
+            <span className="pill ok">real draft</span>
           </div>
-          {rows.map((picks, gi) => (
-            <div className="lv-row" key={gi}>
-              <span className="lv-label">GAME {gi + 1}</span>
-              {picks.map((c, i) => (
-                <motion.div key={c + i} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.25 + gi * 0.35 + i * 0.03 }}>
-                  <ChampIcon id={c} size={34} state={gi < rows.length - 1 ? "burned" : "plain"} />
-                </motion.div>
-              ))}
-            </div>
-          ))}
-          <p className="dim" style={{ fontSize: 12, margin: "12px 0 0" }}>
-            Ash = burned for both teams in every later game. By game five, 40 champions are off the table.
-          </p>
+          {l?.games.map((g) => {
+            const blueWon = g.winner === "blue";
+            return (
+              <div className="lv-row" key={g.game} title={`Game ${g.game}: ${g.blue} (blue) vs ${g.red} (red), ${blueWon ? g.blue : g.red} won`}>
+                <span className="lv-label">GAME {g.game}</span>
+                {g.picks.map((c, i) => (
+                  <motion.div key={c} className={i === 5 ? "lv-split" : undefined} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.25 + (g.game - 1) * 0.35 + i * 0.03 }}>
+                    <ChampIcon id={c} size={30} state={g.game < l.games.length ? "burned" : "plain"} />
+                  </motion.div>
+                ))}
+                <span className="lv-win mono">{short(blueWon ? g.blue : g.red)}</span>
+              </div>
+            );
+          })}
+          {!l && !ledger.error && <div className="skeleton" style={{ height: 210 }} />}
+          {ledger.error && <p className="dim">Pro data unavailable: {ledger.error}</p>}
+          {l && (
+            <p className="dim" style={{ fontSize: 12, margin: "12px 0 0" }}>
+              {l.teams.join(" vs ")}, {l.date.slice(0, 10)}. {l.distinctChampions} different champions across five games: under Fearless nothing repeats, so by game five
+              40 champions are already gone. {l.attribution}
+            </p>
+          )}
         </motion.div>
       </section>
 
@@ -84,18 +74,18 @@ export default function Landing() {
         {[
           {
             n: "01",
-            t: "Live draft board",
-            d: "Run the draft in real time. Each recommendation is broken into comfort now, what it denies the opponent, and what it costs your future games, so you can see why it ranks where it does.",
+            t: "Objective setups",
+            d: "For every dragon, grub, herald, baron and elder: who was committed at spawn, which role was absent, and expected objective control (xObj) before and after the setup. Replay any instance on the map.",
           },
           {
             n: "02",
-            t: "Series plan",
-            d: "Monte Carlo simulation of the remaining games: pool runway per player, exhaustion risk by game, and the comfort picks most likely to be stolen before you use them.",
+            t: "Fearless series planner",
+            d: "Live draft board and Monte Carlo series plan on real rosters and pools from public pro games: what each pick wins now, what it denies, and what it costs your later games.",
           },
           {
             n: "03",
-            t: "Scouting & brief",
-            d: "Find the opponent's single-champion dependencies, flex threats and denial targets, then generate a pre-game brief grounded only in the computed analysis.",
+            t: "Grounded brief",
+            d: "One pre-game brief built only from the computed analysis: the opponent's setup tendencies, their draft dependencies and your exhaustion risks, each with its sample size.",
           },
         ].map((p, i) => (
           <motion.div key={p.n} className="card pillar" initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08 }}>

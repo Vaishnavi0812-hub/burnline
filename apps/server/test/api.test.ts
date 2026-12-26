@@ -3,7 +3,6 @@ import type { FastifyInstance } from "fastify";
 import { DEMO_TEAMS, type Series } from "@burnline/engine";
 import { buildApp, parseCsvPools } from "../src/app.js";
 import { Store } from "../src/db.js";
-import { GridClient, aggregateTeam, suggestTier, type GridSeriesState } from "../src/grid.js";
 import { makeChampionResolver, type ChampionCatalog } from "../src/ddragon.js";
 import { buildPacket, templateBrief } from "../src/brief.js";
 
@@ -21,7 +20,7 @@ let store: Store;
 beforeEach(async () => {
   store = new Store(":memory:");
   store.seedIfEmpty();
-  app = await buildApp({ store, catalog, grid: new GridClient("", "", ""), ai: { enabled: false, model: "x" } });
+  app = await buildApp({ store, catalog, ai: { enabled: false, model: "x" } });
 });
 
 async function call(method: "GET" | "POST" | "PUT" | "DELETE", url: string, payload?: unknown) {
@@ -33,7 +32,8 @@ describe("API", () => {
   it("health reports data sources honestly", async () => {
     const r = await call("GET", "/api/health");
     expect(r.status).toBe(200);
-    expect(r.body.grid).toEqual({ configured: false, verified: false });
+    expect(r.body.pro).toEqual({ available: false });
+    expect(r.body.setups).toEqual({ available: false });
     expect(r.body.ai.available).toBe(false);
   });
 
@@ -113,58 +113,10 @@ describe("API", () => {
     expect((await call("GET", "/api/series/demo-series/brief")).body.generator).toBe("template");
   });
 
-  it("GRID endpoints fail clearly without a key", async () => {
-    const r = await call("GET", "/api/grid/teams?q=cloud");
-    expect(r.status).toBe(400);
-    expect(r.body.error).toContain("GRID_API_KEY");
-  });
-
   it("returns 404s for unknown resources", async () => {
     expect((await call("GET", "/api/series/nope")).status).toBe(404);
     expect((await call("GET", "/api/teams/nope")).status).toBe(404);
     expect((await call("GET", "/api/nothing")).status).toBe(404);
-  });
-});
-
-describe("GRID adapter (mocked responses)", () => {
-  const resolve = makeChampionResolver(catalog.champions);
-  const state: GridSeriesState = {
-    id: "s1",
-    finished: true,
-    games: [1, 2, 3].map((n) => ({
-      sequenceNumber: n,
-      finished: true,
-      draftActions: [{ sequenceNumber: 1, type: "ban", drafter: { id: "T1", type: "team" }, draftable: { id: "x", type: "character", name: "Wukong" } }],
-      teams: [
-        { id: "T1", name: "Team One", won: n !== 2, players: [{ id: "p1", name: "Mid1", character: { id: "c", name: n === 3 ? "Azir" : "Kai'Sa" } }] },
-        { id: "T2", name: "Team Two", won: n === 2, players: [{ id: "p2", name: "Other", character: { id: "c", name: "Zed" } }] },
-      ],
-    })),
-  };
-
-  it("aggregates per-player champion records and bans", () => {
-    const agg = aggregateTeam("T1", [state], resolve);
-    expect(agg.teamName).toBe("Team One");
-    expect(agg.gamesCounted).toBe(3);
-    expect(agg.players[0]!.champions[0]).toMatchObject({ championId: "Kaisa", games: 2, wins: 1 });
-    expect(agg.topBans[0]).toEqual({ championId: "MonkeyKing", count: 3 });
-  });
-
-  it("client sends x-api-key and surfaces GraphQL errors", async () => {
-    const calls: Array<{ url: string; headers: Record<string, string> }> = [];
-    const fake = (async (url: string, init: RequestInit) => {
-      calls.push({ url, headers: init.headers as Record<string, string> });
-      return new Response(JSON.stringify({ errors: [{ message: "Cannot query field" }] }), { status: 200 });
-    }) as unknown as typeof fetch;
-    const c = new GridClient("k", "https://central", "https://state", fake);
-    await expect(c.searchTeams("Cloud9")).rejects.toThrow("Cannot query field");
-    expect(calls[0]!.headers["x-api-key"]).toBe("k");
-  });
-
-  it("suggests tiers from records", () => {
-    expect(suggestTier(8, 6)).toBe("S");
-    expect(suggestTier(4, 1)).toBe("A");
-    expect(suggestTier(1, 1)).toBe("C");
   });
 });
 

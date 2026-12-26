@@ -23,17 +23,18 @@ import {
 } from "@burnline/engine";
 import { Store } from "./db.js";
 import { makeChampionResolver, type ChampionCatalog } from "./ddragon.js";
-import { GridClient, GridError } from "./grid.js";
 import { aiStatus, buildPacket, generateBrief } from "./brief.js";
 import type { SetupData } from "./setups.js";
+import type { ProData } from "./pro.js";
 
 export interface AppDeps {
   store: Store;
   catalog: ChampionCatalog;
-  grid: GridClient;
   ai: { enabled: boolean; model: string };
   /** Objective-setup scouting from the local, licensed GRID data (optional). */
   setups?: SetupData;
+  /** Public pro-match data (Leaguepedia, CC BY-SA) for real rosters and pools (optional). */
+  pro?: ProData;
   webDist?: string;
   logger?: boolean;
 }
@@ -116,7 +117,7 @@ export function parseCsvPools(text: string, resolve: (n: string) => string | und
 }
 
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
-  const { store, catalog, grid } = deps;
+  const { store, catalog } = deps;
   const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 1_000_000 });
   const champIds = new Set(catalog.champions.map((c) => c.id));
   const resolveChampion = makeChampionResolver(catalog.champions);
@@ -124,7 +125,6 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.setErrorHandler((err, _req, reply) => {
     if (err instanceof HttpError) return reply.status(err.status).send({ error: err.message });
     if (err instanceof DraftError) return reply.status(409).send({ error: err.message });
-    if (err instanceof GridError) return reply.status(err.status).send({ error: err.message });
     const status = (err as { statusCode?: number }).statusCode ?? 500;
     if (status >= 500) app.log.error(err);
     return reply.status(status).send({ error: status >= 500 ? "Internal server error" : (err as Error).message });
@@ -150,7 +150,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   app.get("/api/health", async () => ({
     ok: true,
     ddragon: { version: catalog.version, source: catalog.source, champions: catalog.champions.length },
-    grid: { configured: grid.configured, verified: false },
+    pro: (() => {
+      const st = deps.pro?.status();
+      return st?.available ? { available: true, games: st.games } : { available: false };
+    })(),
+    setups: (() => {
+      const st = deps.setups?.status();
+      return st?.available ? { available: true, games: st.games } : { available: false };
+    })(),
     ai: aiStatus(deps.ai.enabled),
   }));
   app.get("/api/champions", async () => ({ version: catalog.version, champions: catalog.champions }));
@@ -299,6 +306,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return scoutTeam(s, getTeamOr404(teamId), gameNumber, req.query.p ? Number(req.query.p) : 0.5);
   });
 
+  /** Objective-setup tendencies of both series teams, when the local GRID data has them. */
+  const seriesMacro = (s: Series) => {
+    if (!setups?.status().available) return null;
+    return seriesTeams(s).map((t) => ({ teamId: t.id, teamName: t.name, setup: setups.summary(t.name) }));
+  };
+  app.get<{ Params: { id: string } }>("/api/series/:id/setups", async (req) => {
+    const s = getSeriesOr404(req.params.id);
+    const teams = seriesMacro(s);
+    return teams ? { available: true, teams } : { available: false, teams: [] };
+  });
+
   app.get<{ Params: { id: string } }>("/api/series/:id/brief", async (req) => store.latestBrief(req.params.id));
   app.post<{ Params: { id: string } }>("/api/series/:id/brief", async (req) => {
     const s = getSeriesOr404(req.params.id);
@@ -307,22 +325,32 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     const w = mergeWeights(weights);
     const teams = seriesTeams(s);
     const sim = withSimulation ? simulateSeries(s, teams, w, [...champIds], { iterations: 150 }) : undefined;
-    const packet = buildPacket(s, teams, catalog.champions, w, sim);
+    const macro = seriesMacro(s);
+    const packet = buildPacket(s, teams, catalog.champions, w, sim, macro ?? undefined);
     const brief = await generateBrief(packet, deps.ai);
     store.saveBrief(s.id, brief.gameNumber, { ...brief, packet });
     return { ...brief, packet };
   });
 
-  // ---------- GRID ----------
-  app.get("/api/grid/status", async () => ({ configured: grid.configured, verified: false, note: "GRID adapter is untested against the live API until a key is supplied." }));
-  app.get<{ Querystring: { q?: string } }>("/api/grid/teams", async (req) => {
-    const q = (req.query.q ?? "").trim();
-    if (q.length < 2) throw new HttpError(400, "Query must be at least 2 characters");
-    return grid.searchTeams(q);
+  // ---------- real teams from public pro data ----------
+  app.get("/api/pro/status", async () => deps.pro?.status() ?? { available: false });
+  app.get<{ Querystring: { team?: string } }>("/api/pro/ledger", async (req) => {
+    const l = deps.pro?.ledger(req.query.team ?? "Cloud9");
+    if (!l) throw new HttpError(503, "Pro data not available");
+    return l;
   });
-  app.post("/api/grid/import", async (req) => {
-    const { gridTeamId, seriesCount } = parse(z.object({ gridTeamId: z.string().min(1), seriesCount: z.number().int().min(1).max(30).default(10) }), req.body);
-    return grid.importTeam(gridTeamId, seriesCount, resolveChampion);
+  app.get<{ Querystring: { q?: string } }>("/api/pro/teams", async (req) => deps.pro?.search(req.query.q ?? "") ?? []);
+  app.post("/api/pro/import", async (req, reply) => {
+    const { name } = parse(z.object({ name: z.string().min(1).max(80) }), req.body);
+    const team = deps.pro?.team(name);
+    if (!team) throw new HttpError(404, `No pro games found for ${name}`);
+    // Keep only champions this Data Dragon version knows (a brand-new champion can lag behind).
+    const dropped: string[] = [];
+    for (const p of team.players)
+      p.pool = p.pool.filter((e) => (champIds.has(e.championId) ? true : (dropped.push(e.championId), false)));
+    const existed = !!store.getTeam(team.id);
+    store.saveTeam(team);
+    return reply.status(existed ? 200 : 201).send({ team, dropped: [...new Set(dropped)], updated: existed });
   });
 
   // ---------- objective setups (local GRID data) ----------

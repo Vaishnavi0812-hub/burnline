@@ -9,11 +9,13 @@ import DraftBoard from "./DraftBoard";
 import SeriesPlan from "./SeriesPlan";
 import Scouting from "./Scouting";
 import BriefPanel from "./BriefPanel";
+import SeriesSetups from "./SeriesSetups";
 
 const TABS = [
   { k: "draft", l: "Draft board" },
   { k: "plan", l: "Series plan" },
   { k: "scout", l: "Scouting" },
+  { k: "setups", l: "Objective setups" },
   { k: "brief", l: "Brief" },
 ] as const;
 type TabKey = (typeof TABS)[number]["k"];
@@ -108,6 +110,7 @@ export default function SeriesWorkspace() {
       {tab === "draft" && <DraftBoard series={series} teams={teams} gameNumber={gameNumber} onSeries={onSeries} />}
       {tab === "plan" && <SeriesPlan series={series} teams={teams} />}
       {tab === "scout" && <Scouting series={series} teams={teams} />}
+      {tab === "setups" && <SeriesSetups series={series} />}
       {tab === "brief" && <BriefPanel series={series} />}
     </div>
   );

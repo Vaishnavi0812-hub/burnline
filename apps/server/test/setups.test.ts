@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { fitXObj, type Frame, type ObjectiveInstance } from "@burnline/engine";
 import { buildApp } from "../src/app.js";
 import { Store } from "../src/db.js";
-import { GridClient } from "../src/grid.js";
 import { SetupData } from "../src/setups.js";
 
 // Test fixtures: hand-built frames written to a temporary directory, not match data.
@@ -52,7 +51,7 @@ function fixture() {
 
 async function appWith(setups?: SetupData) {
   const store = new Store(":memory:");
-  return buildApp({ store, catalog: { version: "t", source: "cache", fetchedAt: "", champions: [] }, grid: new GridClient("", "", ""), ai: { enabled: false, model: "x" }, setups });
+  return buildApp({ store, catalog: { version: "t", source: "cache", fetchedAt: "", champions: [] }, ai: { enabled: false, model: "x" }, setups });
 }
 
 describe("objective setups API", () => {
