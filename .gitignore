@@ -7,3 +7,15 @@ data/cache/
 *.log
 .DS_Store
 .idea/workspace.xml
+data/raw/
+
+# Sky's The Limit 2026 GRID hackathon data: licensed, must never be committed.
+# The data lives in ../stl-hackathon-2026-grid-starter (STL_DATA_DIR); derived
+# caches go to data/grid/, which is ignored.
+stl-hackathon-2026-grid-starter/
+data/grid/
+*.zst
+*.jsonl
+*.parquet
+*.sqlite
+*.duckdb

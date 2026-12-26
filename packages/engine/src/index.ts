@@ -5,3 +5,4 @@ export * from "./recommend.js";
 export * from "./simulate.js";
 export * from "./scout.js";
 export * from "./demo.js";
+export * from "./pro.js";

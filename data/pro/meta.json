@@ -1,0 +1,34 @@
+{
+  "source": "Leaguepedia (lol.fandom.com) Cargo API",
+  "license": "CC BY-SA 3.0 — https://creativecommons.org/licenses/by-sa/3.0/",
+  "attribution": "Pro match data © Leaguepedia contributors, used under CC BY-SA 3.0. Compiled by Burnline; this dataset is shared under the same license.",
+  "compiledAt": "2026-12-26T11:56:32.497Z",
+  "games": 5977,
+  "gamesWithDraftOrder": 5784,
+  "series": 2480,
+  "multiGameSeries": 1963,
+  "multiGameSeriesWithNoRepeatedPick": 1949,
+  "dateRange": [
+    "2025-01-12 09:24:00",
+    "2026-11-14 23:18:00"
+  ],
+  "leagues": [
+    "Circuit Brazilian League of Legends",
+    "Demacia Cup",
+    "Esports Nations Cup",
+    "Esports World Cup",
+    "First Stand",
+    "KeSPA Cup",
+    "League of Legends Championship Pacific",
+    "League of Legends Championship Series",
+    "League of Legends Championship of The Americas",
+    "League of Legends Championship of The Americas North",
+    "League of Legends Championship of The Americas South",
+    "LoL Champions Korea",
+    "LoL EMEA Championship",
+    "Mid-Season Invitational",
+    "Tencent LoL Pro League",
+    "World Championship"
+  ],
+  "unresolvedChampions": {}
+}

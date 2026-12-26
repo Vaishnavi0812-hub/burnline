@@ -4,7 +4,7 @@ export type Side = "blue" | "red";
 export type Tier = "S" | "A" | "B" | "C";
 
 /** Where a piece of data came from. Shown in the UI so synthetic data is never mistaken for real data. */
-export type DataSource = "manual" | "grid" | "demo" | "csv";
+export type DataSource = "manual" | "grid" | "demo" | "csv" | "leaguepedia";
 
 export interface PoolEntry {
   championId: string;

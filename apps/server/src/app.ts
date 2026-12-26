@@ -37,7 +37,7 @@ export interface AppDeps {
 
 const RoleZ = z.enum(ROLES);
 const TierZ = z.enum(["S", "A", "B", "C"]);
-const SourceZ = z.enum(["manual", "grid", "demo", "csv"]);
+const SourceZ = z.enum(["manual", "grid", "demo", "csv", "leaguepedia"]);
 const PoolEntryZ = z.object({
   championId: z.string().min(1),
   tier: TierZ,
