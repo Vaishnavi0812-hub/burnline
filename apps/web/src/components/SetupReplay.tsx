@@ -4,6 +4,7 @@ import type { SetupInstance } from "../lib/api";
 import { useApp } from "../lib/store";
 import { iconUrl } from "../lib/store";
 import { interpolate, RiftMap, toSvg } from "./RiftMap";
+import { Replay3D, Scene, useViewMode, ViewToggle } from "./cinema";
 
 const DRIVER_LABEL: Record<string, string> = {
   goldShare: "Gold lead",
@@ -86,6 +87,13 @@ export function SetupReplay({ inst, focus, onClose }: { inst: SetupInstance; foc
   const roster = [...inst.blue.players, ...inst.red.players];
   const champIds = roster.map((p) => champByName.get(p.champion.toLowerCase().replace(/[^a-z]/g, "")) ?? "");
 
+  const [view, setView, can3d] = useViewMode("replay");
+  const icons = champIds.map((id) => {
+    const c = id ? championById.get(id) : undefined;
+    return c && version ? iconUrl(version, c.image) : null;
+  });
+  const names = roster.map((p) => p.name.trim());
+
   const f = interpolate(frames, t);
   const pb = f ? presence(f, "blue", inst.pit) : null;
   const pr = f ? presence(f, "red", inst.pit) : null;
@@ -105,24 +113,7 @@ export function SetupReplay({ inst, focus, onClose }: { inst: SetupInstance; foc
   const pctOf = (v: number) => `${((v - t0) / Math.max(t1 - t0, 1)) * 100}%`;
   const outcome = inst.taker ? (inst.taker === focus ? `${focusTeam.name} took it` : `${otherTeam.name} took it`) : "Not taken";
 
-  return (
-    <div className="replay">
-      <div className="replay-head">
-        <div>
-          <div className="eyebrow">
-            {inst.event} · {inst.stage} · Game {inst.summary.gameNumber} · patch {inst.patch}
-          </div>
-          <h3 className="display">
-            {npcName(inst.npc)} at {fmtClock(inst.spawnAt)}{" "}
-            <span className={`outcome ${inst.taker === focus ? "w" : "l"}`}>{outcome}{inst.split ? ` (${inst.split[0]}–${inst.split[1]})` : ""}</span>
-          </h3>
-        </div>
-        <button className="btn ghost" onClick={onClose}>
-          Back to formation
-        </button>
-      </div>
-      <div className="replay-body">
-        <div className="map-wrap">
+  const map2d = () => (
           <RiftMap version={version} pit={inst.pit} label={`Replay of ${npcName(inst.npc)} setup`}>
             {f &&
               f.pos.map((p, i) => {
@@ -156,6 +147,35 @@ export function SetupReplay({ inst, focus, onClose }: { inst: SetupInstance; foc
               );
             })}
           </RiftMap>
+  );
+
+  return (
+    <div className="replay">
+      <div className="replay-head">
+        <div>
+          <div className="eyebrow">
+            {inst.event} · {inst.stage} · Game {inst.summary.gameNumber} · patch {inst.patch}
+          </div>
+          <h3 className="display">
+            {npcName(inst.npc)} at {fmtClock(inst.spawnAt)}{" "}
+            <span className={`outcome ${inst.taker === focus ? "w" : "l"}`}>{outcome}{inst.split ? ` (${inst.split[0]}–${inst.split[1]})` : ""}</span>
+          </h3>
+        </div>
+        <button className="btn ghost" onClick={onClose}>
+          Back to formation
+        </button>
+      </div>
+      <div className="replay-body">
+        <div className="map-wrap">
+          {can3d && <ViewToggle mode={view} onChange={setView} />}
+          {view === "3d" ? (
+            <Scene className="canvas-3d" fallback={<div>{map2d()}</div>}>
+              <Replay3D version={version} frames={frames} t={t} spawnAt={inst.spawnAt} pit={inst.pit} kills={inst.kills} icons={icons} names={names} focus={focus} playing={playing} />
+            </Scene>
+          ) : (
+            map2d()
+          )}
+          {view === "3d" && <div className="hint-3d">drag to orbit · scroll to zoom · right-drag to pan</div>}
           <div className="clock mono">
             {fmtClock(t)} <span className="dim">({t < inst.spawnAt ? `spawn in ${Math.ceil(inst.spawnAt - t)}s` : `${Math.floor(t - inst.spawnAt)}s after spawn`})</span>
           </div>

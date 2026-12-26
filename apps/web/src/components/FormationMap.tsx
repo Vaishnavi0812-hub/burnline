@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { ROLE_NAMES } from "@burnline/engine";
 import type { Formation } from "../lib/api";
 import { RiftMap, toSvg } from "./RiftMap";
+import { Formation3D, Scene, useViewMode, ViewToggle } from "./cinema";
 
 const ROLE_LETTER = ["T", "J", "M", "B", "S"];
 
@@ -28,6 +29,18 @@ export function FormationMap({ formation, version }: { formation: Formation; ver
 
   // Density of positions on a 32 x 32 grid (one sequential hue), used when all roles are shown.
   const CELLS = 56;
+  const [view, setView, can3d] = useViewMode("formation");
+  const [hoverCount, setHoverCount] = useState<number | null>(null);
+  const density = useMemo(() => {
+    const grid = new Array(CELLS * CELLS).fill(0);
+    for (const p of pts) {
+      const [x, y] = toSvg(p.x, p.y);
+      const cx = Math.min(CELLS - 1, Math.max(0, Math.floor((x / 512) * CELLS)));
+      const cy = Math.min(CELLS - 1, Math.max(0, Math.floor((y / 512) * CELLS)));
+      grid[cy * CELLS + cx]++;
+    }
+    return { grid, max: Math.max(1, ...grid) };
+  }, [pts]);
   const heat = useMemo(() => {
     if (role !== null) return null;
     const grid = new Array(CELLS * CELLS).fill(0);
@@ -41,28 +54,7 @@ export function FormationMap({ formation, version }: { formation: Formation; ver
     return { grid, max };
   }, [pts, role]);
 
-  return (
-    <div className="formation">
-      <div className="map-toolbar">
-        <div className="chips" role="group" aria-label="Filter by role">
-          <button className={`chip ${role === null ? "on" : ""}`} onClick={() => setRole(null)}>
-            All roles
-          </button>
-          {ROLE_NAMES.map((r, i) => (
-            <button key={r} className={`chip ${role === i ? "on" : ""}`} onClick={() => setRole(role === i ? null : i)}>
-              <span className="role-letter">{ROLE_LETTER[i]}</span> {r}
-            </button>
-          ))}
-        </div>
-        <div className="seg" role="group" aria-label="Filter by outcome">
-          {(["all", "won", "lost"] as const).map((o) => (
-            <button key={o} className={outcome === o ? "on" : ""} onClick={() => setOutcome(o)}>
-              {o === "all" ? "All" : o === "won" ? "Taken" : "Lost"}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="map-wrap">
+  const map2d = (
         <RiftMap version={version} pit={formation.pit} label={`${formation.team} player positions around ${formation.kind}`}>
           {heat && (
             <g className="heat-layer" filter="url(#heatblur)">
@@ -120,6 +112,39 @@ export function FormationMap({ formation, version }: { formation: Formation; ver
             );
           })()}
         </RiftMap>
+  );
+
+  return (
+    <div className="formation">
+      <div className="map-toolbar">
+        <div className="chips" role="group" aria-label="Filter by role">
+          <button className={`chip ${role === null ? "on" : ""}`} onClick={() => setRole(null)}>
+            All roles
+          </button>
+          {ROLE_NAMES.map((r, i) => (
+            <button key={r} className={`chip ${role === i ? "on" : ""}`} onClick={() => setRole(role === i ? null : i)}>
+              <span className="role-letter">{ROLE_LETTER[i]}</span> {r}
+            </button>
+          ))}
+        </div>
+        <div className="seg" role="group" aria-label="Filter by outcome">
+          {(["all", "won", "lost"] as const).map((o) => (
+            <button key={o} className={outcome === o ? "on" : ""} onClick={() => setOutcome(o)}>
+              {o === "all" ? "All" : o === "won" ? "Taken" : "Lost"}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="map-wrap">
+        {can3d && <ViewToggle mode={view} onChange={setView} />}
+        {view === "3d" && formation.pit ? (
+          <Scene className="canvas-3d" fallback={map2d}>
+            <Formation3D version={version} pit={formation.pit as [number, number]} grid={density.grid} cells={CELLS} max={density.max} color={outcome === "lost" ? "#ec3f86" : "#7aad0c"} onHover={setHoverCount} />
+          </Scene>
+        ) : (
+          map2d
+        )}
+        {view === "3d" && formation.pit && <div className="hint-3d">{hoverCount !== null ? `${hoverCount} positions in this cell` : "column height = how often a player stood there · drag to orbit"}</div>}
       </div>
       <div className="legend">
         {heat ? (

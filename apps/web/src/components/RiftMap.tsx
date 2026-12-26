@@ -58,8 +58,8 @@ export function RiftMap({
     <svg className="rift" viewBox={`0 0 ${MAP_PX} ${MAP_PX}`} role="img" aria-label={label}>
       <defs>
         <radialGradient id={`vig${id}`} cx="50%" cy="50%" r="72%">
-          <stop offset="60%" stopColor="#070b14" stopOpacity="0" />
-          <stop offset="100%" stopColor="#070b14" stopOpacity="0.85" />
+          <stop offset="60%" stopColor="#07080a" stopOpacity="0" />
+          <stop offset="100%" stopColor="#07080a" stopOpacity="0.85" />
         </radialGradient>
         <filter id={`mute${id}`}>
           <feColorMatrix type="saturate" values="0.15" />
@@ -70,7 +70,7 @@ export function RiftMap({
           </feComponentTransfer>
         </filter>
       </defs>
-      <rect width={MAP_PX} height={MAP_PX} fill="#0a1120" />
+      <rect width={MAP_PX} height={MAP_PX} fill="#0b0c0e" />
       {version && <image href={MAP_IMAGE(version)} width={MAP_PX} height={MAP_PX} className="rift-img" />}
       <rect width={MAP_PX} height={MAP_PX} fill={`url(#vig${id})`} />
       {p && showRadii && (

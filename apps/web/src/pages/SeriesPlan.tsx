@@ -9,7 +9,7 @@ import { ChampIcon, ErrorBox, pct, Spinner, useTooltip } from "../components/ui"
 function heatStyle(p: number) {
   if (p <= 0.005) return { background: "var(--surface-2)", color: "var(--text-3)" };
   const a = 0.12 + 0.78 * Math.min(1, p);
-  return { background: `rgba(249, 115, 22, ${a})`, color: a > 0.55 ? "#1f0d02" : "var(--text)" };
+  return { background: `rgba(230, 46, 120, ${a})`, color: a > 0.55 ? "#1a0410" : "var(--text)" };
 }
 
 export default function SeriesPlan({ series, teams }: { series: Series; teams: Team[] }) {
@@ -113,7 +113,7 @@ export default function SeriesPlan({ series, teams }: { series: Series; teams: T
                   {[us, them].map((t) => (
                     <Fragment key={t.id}>
                       <tr>
-                        <th colSpan={games.length + 1} style={{ paddingTop: 10, color: t.id === us.id ? "#93c5fd" : "#fdba74" }}>{t.name}</th>
+                        <th colSpan={games.length + 1} style={{ paddingTop: 10, color: t.id === us.id ? "#c6f432" : "#ff8fbd" }}>{t.name}</th>
                       </tr>
                       {result.players.filter((p) => p.teamId === t.id).map((p) => (
                         <tr key={p.playerId}>

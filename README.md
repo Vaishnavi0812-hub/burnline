@@ -87,7 +87,7 @@ flowchart LR
   S --> SD
   P --> PD
   M --> PD
-  subgraph Browser [React + Framer Motion]
+  subgraph Browser [React + Three.js + Framer Motion]
     UI[Setups · Draft board · Plan · Brief] --> ENG[engine: live recommendations]
   end
   UI -- REST /api --> Server
@@ -95,13 +95,13 @@ flowchart LR
 
 * [`packages/engine`](packages/engine/src): pure, deterministic TypeScript shared by server, browser and pipelines. It holds the draft rules, the value model, simulation, the setup geometry, the logistic and conditional-logit fitting, and the rolling draft index.
 * [`apps/server`](apps/server/src): Fastify with zod-validated input, a SQLite document store and the Data Dragon cache. The Claude brief uses `claude-opus-5-6` with structured output, a server-side refusal fallback and a deterministic fallback.
-* [`apps/web`](apps/web/src): Vite, React and TypeScript, with SVG map rendering, a validated colour palette and a dark design system.
+* [`apps/web`](apps/web/src): Vite, React and TypeScript. The 3D views use React Three Fiber (three.js): objective replays with champions moving on a 3D Rift, formation heatmaps as density terrain, and the landing scene's Fearless burn ledger. All are built from the real data, load only when opened, and fall back to the SVG maps when WebGL is unavailable or reduced motion is set. Chart colours pass a colour-blind-safety validator.
 * [`tools/`](tools): reproducible offline pipelines. Every published number comes from a command in [METHODOLOGY.md](docs/METHODOLOGY.md#reproduce).
 
 ## Testing
 
 ```bash
-npm test             # 42 Vitest tests: engine rules, value maths, simulation, setup geometry, xObj,
+npm test             # 50 Vitest tests: engine rules, value maths, simulation, setup geometry, xObj,
                      # draft index & conditional logit, API (teams, series, pro import, forecast, setups)
 npm run typecheck    # strict TypeScript (noUncheckedIndexedAccess) across engine, server and web
 ```

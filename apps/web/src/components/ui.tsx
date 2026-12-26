@@ -6,9 +6,9 @@ import { iconUrl, useApp } from "../lib/store";
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg className="brand-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-      <rect width="32" height="32" rx="8" fill="#0c1322" stroke="rgba(148,170,205,0.25)" />
-      <path d="M7 21 L16 8 L25 21" stroke="#38bdf8" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M9.5 25 H22.5" stroke="#fb923c" strokeWidth="2.6" strokeLinecap="round" />
+      <rect width="32" height="32" rx="3" fill="#0e0f12" stroke="rgba(236,228,212,0.25)" />
+      <path d="M7 21 L16 8 L25 21" stroke="#c6f432" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M9.5 25 H22.5" stroke="#ff3d8b" strokeWidth="2.6" strokeLinecap="round" />
     </svg>
   );
 }

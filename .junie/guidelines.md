@@ -19,7 +19,7 @@ Read this before changing code.
   - `setups.ts`: serves `data/grid` outputs.
   - `brief.ts`: Claude brief with a deterministic fallback.
   - `ddragon.ts`: Data Dragon.
-- `apps/web`: Vite + React + Framer Motion UI. It imports the engine directly for instant recommendations.
+- `apps/web`: Vite + React + Framer Motion UI. It imports the engine directly for instant recommendations. 3D scenes live in `src/components/cinema/` (React Three Fiber). They are lazy-loaded, must render only real data, and every 3D view keeps its 2D SVG fallback; don't import `three` outside that folder, or it lands in the main bundle.
 - `tools/grid`: GRID feed extraction (`feed.ts`, `extract.ts`), role assignment (`roles.ts`), profiles and xObj fit (`build-setups.ts`).
 - `tools/leaguepedia`: fetch and compile public pro games.
 - `tools/predict`: draft-forecast backtest and Fearless comfort-erosion analysis.

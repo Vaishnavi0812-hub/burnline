@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, NavLink, Route, Routes, useLocation, Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/space-grotesk";
+import "@fontsource-variable/manrope";
+import "@fontsource-variable/big-shoulders-display";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/700.css";
 import "./styles.css";
@@ -136,7 +136,14 @@ function Shell() {
       <AccessGate />
       <main className="page">
         <AnimatePresence mode="wait">
-          <motion.div key={location.pathname.split("/").slice(0, 3).join("/")} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
+          <motion.div
+            className="stage"
+            key={location.pathname.split("/").slice(0, 3).join("/")}
+            initial={{ opacity: 0, rotateX: 7, scale: 0.965, y: 28, filter: "blur(10px)" }}
+            animate={{ opacity: 1, rotateX: 0, scale: 1, y: 0, filter: "blur(0px)", transitionEnd: { filter: "none", transform: "none" } }}
+            exit={{ opacity: 0, scale: 1.025, y: -12, filter: "blur(8px)" }}
+            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+          >
             <ErrorBoundary key={location.pathname}>
             <Routes location={location}>
               <Route path="/" element={<Landing />} />
