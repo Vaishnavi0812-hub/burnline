@@ -1,110 +1,123 @@
-# Burnline: Fearless Draft series strategist
+# Burnline
 
-**Every pick burns. Plan the whole series.**
+**Scout the setup, not just the scoreboard.**
 
-Burnline is a draft-preparation and live-draft tool for professional League of Legends coaching staffs playing under **Fearless Draft**. Built for the Cloud9 × JetBrains *Sky's The Limit* hackathon (Category 2: League of Legends macro scouting & draft management).
+Burnline is a scouting and draft-preparation tool for professional League of Legends coaching staffs. It was built for the Cloud9 × JetBrains *Sky's The Limit* hackathon, Category 2 (macro scouting and draft management). It covers both blueprints in one workflow:
 
-Under (hard) Fearless Draft, a champion picked in one game of a Bo3/Bo5 is unavailable to **both** teams for the rest of the series. Single-game draft tools treat each draft as independent. Burnline doesn't: it prices every pick against the games still to come.
+* **Macro scouting: objective setups.** For every dragon, grub, herald, Atakhan, baron and elder spawn, Burnline shows where all ten players were and how many each team committed. It shows which role was missing and how much the positioning changed the odds, measured as **expected objective control (xObj)**. This uses the official GRID positional feeds: 1,682 pro games and 15,838 objective spawns.
+* **Draft management: a Fearless series planner.** It prices every pick against the games still to come and forecasts the opponent's next pick or ban with a model tested on 2,971 unseen pro drafts. Rosters and pools for 202 real pro teams come from public data.
 
-## What it does
+Everything shown in the app is computed from real pro games, validated on data the models never saw, and reported with its sample size.
 
-| Workflow | What the coach gets |
+## Headline results
+
+| Question | Result | Write-up |
+|---|---|---|
+| Does knowing the setup predict who takes the objective? | Held-out AUC **0.783** with setup vs **0.720** for gold alone. Dragon 0.732 → 0.790, herald 0.789 → 0.819 (trained before 2026, tested on 3,865 spawns from 2026). | [METHODOLOGY.md](docs/METHODOLOGY.md) |
+| Can we forecast the opponent's next pick? | Real pick in the top 5 **48.5%** of the time and in the top 10 **70.7%** (meta baseline: 30.5%, 48.9%). 29,705 picks from 2026, predicted only from earlier games. | [DRAFT_PREDICTION.md](docs/DRAFT_PREDICTION.md) |
+| How hard does Fearless hit a team's comfort? | By game 5, **64.6%** of a team's top-5 comfort champions are already burned (1,818 pro series). The measured win cost is small and not yet significant; we report that as it is. | [FEARLESS_COST.md](docs/FEARLESS_COST.md) |
+| What does it say about Cloud9? | Example: in the 20 s before grubs are taken, C9's top laner is away from the fight 32% of the time, against a league rate of 49% (n=161, z=−4.3). | In the app |
+
+## What a coach does with it
+
+| Screen | What it shows |
 |---|---|
-| **Objective setups** | From official GRID positional data (1,682 pro games): how many players each team commits to every dragon, grub, herald, Atakhan, baron and elder spawn, which role is absent, and expected objective control (xObj) before and after the setup. Held-out AUC 0.783 vs 0.720 for gold alone. Replay any instance on the map. |
-| **Next pick/ban forecast** | A conditional-logit model trained on 2025 pro drafts. On all 2026 drafts it has the real pick in its top 5 48.5% of the time (meta baseline 30.5%). See [docs/DRAFT_PREDICTION.md](docs/DRAFT_PREDICTION.md). Comfort erosion across 1,818 real Fearless series: [docs/FEARLESS_COST.md](docs/FEARLESS_COST.md). |
-| **Live draft board** | Run the 20-step tournament draft (both sides) in real time. Fearless-locked champions are shown as burned. Each recommendation is decomposed into *comfort now*, *deny this game*, *deny rest of series* and *our future cost*, with plain-language reasons. Tunable weights. |
-| **Series plan** | Seeded Monte Carlo simulation of the rest of the series: probability each game is played, pool-exhaustion risk per player per game, draft comfort by game, and the **steal risk** on each of our comfort picks (chance the opponent picks it first and burns it for us). |
-| **Scouting** | Per-player comfort runway vs games left, top-3 dependency, burned champions, **denial targets** (champions whose loss costs the opponent the most future comfort), flex threats, burn ledger. |
-| **Pre-game brief** | A brief written only from the computed analysis packet: by Claude when credentials are available, otherwise by a deterministic template using the same numbers. The packet is viewable. |
-| **Rosters & pools** | Import any of 202 pro teams (roster + pools from public pro games), edit tiers, or import CSV. |
+| **Setups** | Pick a team and an objective. You get its take rate, readiness at spawn and concede rate against the league, plus setup-added and execution (takes minus xObj). Findings appear only where they are statistically distinguishable from the league. A heatmap shows where each role stands at spawn. **Replay any instance** on the minimap, with all ten champions, the clock, kills and the live xObj panel. |
+| **Series → Draft board** | Run the 20-step draft live. Fearless burns are shown as ash. Recommendations are split into *comfort now*, *deny now*, *deny rest of series* and *our future cost*. When the opponent is on the clock, **"What pros in this seat pick next"** shows the learned forecast with its tested accuracy. |
+| **Series → Series plan** | A seeded Monte Carlo simulation of the rest of the series: chance each game is played, each player's pool-exhaustion risk, and the chance the opponent takes one of our comfort picks first. |
+| **Series → Objective setups** | Both teams' setup profiles side by side, matched automatically to the GRID team. |
+| **Series → Brief** | One pre-game brief built only from the computed numbers, with the source packet viewable. Claude writes it when credentials are set, otherwise a deterministic template does. |
+| **Teams** | Import any of 202 pro teams: the roster is the most frequent player per role, and pools are 12 months of their pro games with tiers from games and win rate. You can also edit tiers by hand or import CSV. |
 
-### The model, in one line
+## Data: what is real
 
-```
-score(pick) = comfort_now + α·deny_this_game + β·deny_rest_of_series − γ·our_future_cost
-```
+| Source | Use | Licence and handling |
+|---|---|---|
+| **Official GRID hackathon data** (745 LoL series) | Objective setups, xObj, replays | Hackathon use only. Read from a local clone. Derived files go to the git-ignored `data/grid/` and are **never committed or hosted**. |
+| **Leaguepedia** (5,977 pro games, 2025–2026) | Rosters, pools, draft forecast, Fearless analysis, role assignment | CC BY-SA 3.0, committed in [`data/pro/`](data/pro) with attribution |
+| **Riot Data Dragon** | Champion names, icons, minimap | Live, cached to disk |
+| **Demo rosters** (Team Nimbus, Basalt Gaming) | A sandbox series | **Fictional**, tagged `source: "demo"` and labelled in the UI |
 
-* **Proficiency** comes from the coach-assigned tier (S 1.0, A 0.8, B 0.6, C 0.4), nudged by observed records via a shrunk win rate (prior of 50% over 5 games).
-* **Future value** of a player's pool is `Σₖ wₖ · vₖ`: the sorted remaining proficiencies weighted by the probability each later game is played (Bo5 at even odds: games 4 and 5 are played 75% / 37.5% of the time). Burning a champion costs exactly the drop in that sum.
-* **Denial** under hard Fearless is the same calculation applied to the opponent's pools.
-* Bans never burn, so ban value is the opponent's marginal loss this game plus a flex bonus.
-
-All of this is in [`packages/engine`](packages/engine/src) as pure, tested TypeScript, shared by the server and the browser.
-
-## Data: what is real and what is not
-
-| Source | Status |
-|---|---|
-| **Riot Data Dragon** (champion list, names, icons) | Real, live, cached to disk for offline use. No key needed. |
-| **GRID official esports data** | The official hackathon GRID files (LoL, 745 series) are read from a local clone and never committed, per the data licence. `npm run grid:build` turns them into per-team objective-setup profiles and the xObj model. |
-| **Leaguepedia** | 5,977 public pro games (2025–2026), CC BY-SA 3.0, committed in `data/pro/`. Real rosters and champion pools for the Fearless planner. |
-| **CSV / manual pools** | Whatever the staff enters; tagged `csv` / `manual`. |
-| **Demo rosters** (Team Nimbus, Basalt Gaming) | **Fictional.** Invented players and pools, tagged `source: "demo"` and labelled throughout the UI. They do not describe any real player. |
-
-Every pool entry carries its source, and the UI shows provenance pills on scouting and series screens.
+The header shows the status of each source live. Every pool entry carries its source.
 
 ## Quick start
 
-Requirements: Node.js 22.5+ (uses the built-in `node:sqlite`).
+Requirements: Node.js 22.15+ (uses the built-in `node:sqlite` and zstd decompression).
 
 ```bash
 npm install
-cp .env.example .env      # optional: Anthropic credentials, STL_DATA_DIR
-npm run dev               # API on :8787, web on http://localhost:5173
+npm run dev                  # API on :8787, web on http://localhost:5173
 ```
 
-Open <http://localhost:5173> → **Open the demo series**.
+The app opens on a real Cloud9 vs Team Liquid Bo5 (hard Fearless) built from pro data.
 
-For AI-written briefs: `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`. Without credentials, briefs fall back to the deterministic template and the header shows "AI briefs template only".
-
-Production: `npm run build && npm start` serves the built web app and API from one process on `:8787`.
-
-## Testing
+**Objective setups** need the official GRID files, which can't be redistributed:
 
 ```bash
-npm test             # Vitest: engine rules, value maths, simulation, API, GRID parsing (27 tests)
-npm run typecheck    # strict TypeScript across engine, server and web
+# clone next to this repo (or set STL_DATA_DIR to its path)
+cd ..
+git clone --filter=blob:none --sparse https://github.com/cloud9esports/stl-hackathon-2026-grid-starter
+cd stl-hackathon-2026-grid-starter && git sparse-checkout set lol meta && cd ../burnline
+npm run grid:build           # extract + profile + xObj fit, a few minutes
 ```
 
-`http/burnline.http` is a 12-request **JetBrains HTTP Client** suite with assertions covering the whole API (create series → draft → illegal action → validation → simulate → scout → brief → cleanup). Run it from the IDE gutter, or with the CLI:
+**AI-written briefs** (optional; the template works without them): `ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart`
 
-```bash
-ijhttp --env-file http/http-client.env.json --env dev http/burnline.http
-```
-
-## JetBrains integration
-
-* **`.junie/guidelines.md`**: project guidelines for Junie, JetBrains' coding agent: architecture, commands and the product's invariants (no fabricated data, pure deterministic engine, explainable scores).
-* **`.run/`**: shared run configurations for WebStorm / IntelliJ IDEA: dev servers, the Vitest suite, and the production build + serve.
-* **`http/`**: the JetBrains HTTP Client suite above, with `dev` and `web-proxy` environments.
+**Production:** `npm run build && npm start` serves the web app and API from one process on `:8787`.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  subgraph Browser
-    UI[React + Framer Motion UI] --> ENG1[engine: live recommendations]
+  subgraph Offline pipelines
+    G[GRID feeds, local] --> X[tools/grid: extract, roles, build-setups] --> S[(data/grid: setups + replays)]
+    L[Leaguepedia API] --> C[tools/leaguepedia: fetch, compile] --> P[(data/pro: games.json)]
+    P --> B[tools/predict: backtest, fearless-cost] --> M[(draft-model.json, fearless-cost.json)]
   end
-  UI -- REST /api --> API[Fastify API]
-  API --> ENG2[engine: simulate · scout · packet]
-  API --> DB[(SQLite via node:sqlite)]
-  API --> DD[Riot Data Dragon]
-  API --> GRID[GRID GraphQL]
-  API --> CLAUDE[Claude API: brief]
-  ENG1 -. same package .- ENG2
+  subgraph Server [Fastify API]
+    SD[SetupData]
+    PD[ProData: import, forecast, ledger]
+    DB[(SQLite: teams, series, briefs)]
+    AI[Claude brief / template]
+  end
+  S --> SD
+  P --> PD
+  M --> PD
+  subgraph Browser [React + Framer Motion]
+    UI[Setups · Draft board · Plan · Brief] --> ENG[engine: live recommendations]
+  end
+  UI -- REST /api --> Server
 ```
 
-* `packages/engine`: draft order and Fearless rules, value model, recommender, Monte Carlo simulator, scouting. No I/O.
-* `apps/server`: Fastify, zod validation, SQLite document store, Data Dragon cache, GRID adapter, Claude brief (`claude-opus-5-6`, structured output, server-side refusal fallbacks, deterministic fallback).
-* `apps/web`: Vite + React + TypeScript, validated chart palette, dark design system.
+* [`packages/engine`](packages/engine/src): pure, deterministic TypeScript shared by server, browser and pipelines. It holds the draft rules, the value model, simulation, the setup geometry, the logistic and conditional-logit fitting, and the rolling draft index.
+* [`apps/server`](apps/server/src): Fastify with zod-validated input, a SQLite document store and the Data Dragon cache. The Claude brief uses `claude-opus-5-6` with structured output, a server-side refusal fallback and a deterministic fallback.
+* [`apps/web`](apps/web/src): Vite, React and TypeScript, with SVG map rendering, a validated colour palette and a dark design system.
+* [`tools/`](tools): reproducible offline pipelines. Every published number comes from a command in [METHODOLOGY.md](docs/METHODOLOGY.md#reproduce).
 
-## Limitations (honest)
+## Testing
 
-* Proficiency models **comfort**, not matchups, synergies or patch strength. Those need data Burnline doesn't have yet.
-* The simulator's game outcomes are a base win chance shifted by draft comfort. It is a tool for reasoning about pool erosion, not a match predictor.
-* Single-workspace app with no authentication; deploy behind your organisation's access control.
-* GRID integration is unverified until run with a real key.
+```bash
+npm test             # 42 Vitest tests: engine rules, value maths, simulation, setup geometry, xObj,
+                     # draft index & conditional logit, API (teams, series, pro import, forecast, setups)
+npm run typecheck    # strict TypeScript (noUncheckedIndexedAccess) across engine, server and web
+```
+
+[`http/burnline.http`](http/burnline.http) is a JetBrains HTTP Client suite with assertions on every response. It walks the API end to end: health, series, draft, an illegal action, simulate, scout, brief and cleanup.
+
+## JetBrains
+
+* [`.junie/guidelines.md`](.junie/guidelines.md): guidelines for Junie, JetBrains' coding agent. They cover the architecture, the commands and the invariants: no fabricated data, GRID data never committed, a pure engine, explainable scores.
+* [`.run/`](.run): shared WebStorm and IntelliJ IDEA run configurations for the dev servers, the tests and the production build.
+* [`http/`](http): the HTTP Client suite above.
+* See [AI_SHOWCASE.md](AI_SHOWCASE.md) for how AI was used, in building Burnline and inside the product.
+
+## Limitations
+
+* Setups are measured, not causal. A low "ready at spawn" rate can be a choice, for example trading the objective for a tower elsewhere. Burnline shows the trade (absent roles, concede rate) but doesn't judge it.
+* The draft model reads roles from the final role assignment, so flex picks carry slight hindsight. Patches are only absorbed through 30–45 day windows.
+* The GRID data covers LCK, LEC, LTA and LCS. LPL and other regions have draft data but no setup data.
+* This is a single-workspace app with no authentication. Deploy it behind your organisation's access control.
 
 ## Legal
 
-Burnline was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project. Not an official Cloud9 product. Code is MIT licensed.
+Burnline was created under Riot Games' "Legal Jibber Jabber" policy using assets owned by Riot Games. Riot Games does not endorse or sponsor this project. It is not an official Cloud9 product. GRID data is used under the hackathon's data licence and is not redistributed. Pro match data © Leaguepedia contributors, CC BY-SA 3.0. Code: MIT.
