@@ -26,7 +26,7 @@ Read this before changing code.
 - `http/`: JetBrains HTTP Client suite that exercises the whole API with assertions.
 
 ## Commands
-- `npm run dev`: server on :8787, web on :5173 (proxies `/api`).
+- `npm run dev`: server on :8787, web on :5317 (proxies `/api`).
 - `npm test`: Vitest. Must stay green.
 - `npm run typecheck`: strict TS across all three packages.
 - `npm run grid:build`: rebuild setups from the GRID clone (`STL_DATA_DIR`, default `../stl-hackathon-2026-grid-starter`).

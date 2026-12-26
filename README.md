@@ -48,7 +48,7 @@ Requirements: Node.js 22.15+ (uses the built-in `node:sqlite` and zstd decompres
 
 ```bash
 npm install
-npm run dev                  # API on :8787, web on http://localhost:5173
+npm run dev                  # API on :8787, web on http://localhost:5317
 ```
 
 The app opens on a real Cloud9 vs Team Liquid Bo5 (hard Fearless) built from pro data.
