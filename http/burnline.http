@@ -1,0 +1,146 @@
+# Burnline API walkthrough for the JetBrains HTTP Client.
+# Run all requests with the "dev" environment against a running server (`npm run dev`).
+# Each request asserts on the response, so this file doubles as an end-to-end smoke test.
+# CLI: ijhttp --env-file http/http-client.env.json --env dev http/burnline.http
+
+### 1. Health: Data Dragon, GRID and AI status are reported honestly
+GET {{host}}/api/health
+
+> {%
+    client.test("server is healthy", () => {
+        client.assert(response.status === 200, "status");
+        client.assert(response.body.ddragon.champions > 150, "champion catalog loaded");
+        client.assert(response.body.grid.verified === false, "GRID adapter is not claimed as verified");
+    });
+%}
+
+### 2. Teams: the fictional demo rosters are seeded and labelled
+GET {{host}}/api/teams
+
+> {%
+    client.test("demo teams labelled as demo", () => {
+        const demo = response.body.filter(t => t.source === "demo");
+        client.assert(demo.length >= 2, "two demo teams");
+        client.global.set("teamA", "demo-nimbus");
+        client.global.set("teamB", "demo-basalt");
+    });
+%}
+
+### 3. Create a fresh Bo3 hard-Fearless series (keeps the demo series untouched)
+POST {{host}}/api/series
+Content-Type: application/json
+
+{ "name": "HTTP client smoke test", "teamAId": "{{teamA}}", "teamBId": "{{teamB}}", "bestOf": 3, "fearless": "hard" }
+
+> {%
+    client.test("series created", () => {
+        client.assert(response.status === 201);
+        client.global.set("seriesId", response.body.id);
+    });
+%}
+
+### 4. Start game 1 with team A on blue side
+POST {{host}}/api/series/{{seriesId}}/games
+Content-Type: application/json
+
+{ "blueTeamId": "{{teamA}}" }
+
+> {%
+    client.test("game 1 exists", () => {
+        client.assert(response.body.games.length === 1);
+        client.assert(response.body.games[0].blueTeamId === client.global.get("teamA"));
+    });
+%}
+
+### 5. Ask the engine for the first ban
+POST {{host}}/api/series/{{seriesId}}/recommend
+Content-Type: application/json
+
+{ "limit": 5 }
+
+> {%
+    client.test("first action is a ban with an explanation", () => {
+        const top = response.body.recommendations[0];
+        client.assert(top.type === "ban", "ban step");
+        client.assert(top.reasons.length > 0, "has reasons");
+        client.global.set("ban1", top.championId);
+    });
+%}
+
+### 6. Apply that ban
+POST {{host}}/api/series/{{seriesId}}/games/1/actions
+Content-Type: application/json
+
+{ "championId": "{{ban1}}" }
+
+> {%
+    client.test("ban recorded", () => client.assert(response.body.games[0].actions.length === 1));
+%}
+
+### 7. The banned champion cannot be banned again (409)
+POST {{host}}/api/series/{{seriesId}}/games/1/actions
+Content-Type: application/json
+
+{ "championId": "{{ban1}}" }
+
+> {%
+    client.test("illegal action rejected", () => client.assert(response.status === 409));
+%}
+
+### 8. Bad input is rejected with a readable error (400)
+POST {{host}}/api/series/{{seriesId}}/games/1/actions
+Content-Type: application/json
+
+{ "championId": 42 }
+
+> {%
+    client.test("validation error", () => {
+        client.assert(response.status === 400);
+        client.assert(response.body.error.length > 0);
+    });
+%}
+
+### 9. Monte Carlo series simulation
+POST {{host}}/api/series/{{seriesId}}/simulate
+Content-Type: application/json
+
+{ "iterations": 100, "seed": 7 }
+
+> {%
+    client.test("simulation is coherent", () => {
+        client.assert(response.status === 200);
+        client.assert(response.body.gamePlayed["1"] === 1, "game 1 always played");
+        client.assert(response.body.players.length === 10, "10 player projections");
+    });
+%}
+
+### 10. Opponent scouting
+GET {{host}}/api/series/{{seriesId}}/scout?team={{teamB}}
+
+> {%
+    client.test("scouting has provenance and runway", () => {
+        client.assert(response.body.players.length === 5);
+        client.assert(response.body.dataSources.demo > 0, "demo data flagged");
+    });
+%}
+
+### 11. Pre-game brief (Claude if credentials are configured, otherwise deterministic)
+POST {{host}}/api/series/{{seriesId}}/brief
+Content-Type: application/json
+
+{ "withSimulation": false }
+
+> {%
+    client.test("brief generated and grounded", () => {
+        client.assert(response.status === 200);
+        client.assert(["claude", "template"].includes(response.body.generator));
+        client.assert(response.body.content.priorities.length > 0);
+    });
+%}
+
+### 12. Clean up
+DELETE {{host}}/api/series/{{seriesId}}
+
+> {%
+    client.test("series deleted", () => client.assert(response.status === 204));
+%}
