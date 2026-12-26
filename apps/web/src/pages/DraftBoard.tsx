@@ -21,7 +21,7 @@ import {
   type Team,
   type Tier,
 } from "@burnline/engine";
-import { api } from "../lib/api";
+import { api, type Forecast } from "../lib/api";
 import { useApp } from "../lib/store";
 import { ChampIcon, COMPONENT_META, Decomposition, Spinner, TierBadge } from "../components/ui";
 
@@ -419,12 +419,14 @@ export default function DraftBoard({ series, teams, gameNumber, onSeries }: { se
           )}
         </AnimatePresence>
         {!editable && <p className="muted" style={{ margin: 0 }}>Recommendations appear while a draft is in progress.</p>}
+        {editable && recs.length === 0 && <div className="note-box">No pool champions left for this action. Any legal champion can be entered from the grid.</div>}
+        {editable && !actingIsUs && <ForecastPanel first seriesId={series.id} actionKey={`${game!.number}:${game!.actions.length}`} actingName={acting?.name ?? ""} onPick={stage} />}
+        {editable && !actingIsUs && recs.length > 0 && <h4 className="rec-sub">Their best options by Burnline's series value</h4>}
         {editable && !actingIsUs && (
           <p className="dim" style={{ fontSize: 12, marginTop: 0 }}>
             Modelled from {acting?.name}'s perspective using their recorded pools: a forecast of their best options, not a certainty.
           </p>
         )}
-        {editable && recs.length === 0 && <div className="note-box">No pool champions left for this action. Any legal champion can be entered from the grid.</div>}
         <div className="rec-list">
           {recs.slice(0, 7).map((r, i) => (
             <motion.button key={r.championId} className={`rec ${i === 0 ? "top" : ""}`} onClick={() => stage(r.championId)} layout initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
@@ -446,7 +448,49 @@ export default function DraftBoard({ series, teams, gameNumber, onSeries }: { se
             ))}
           </div>
         )}
+        {editable && actingIsUs && <ForecastPanel seriesId={series.id} actionKey={`${game!.number}:${game!.actions.length}`} actingName={acting?.name ?? ""} onPick={stage} />}
       </aside>
+    </div>
+  );
+}
+
+/** Learned forecast of the acting team's next action, from real pro drafts, with its backtested accuracy. */
+function ForecastPanel({ seriesId, actionKey, actingName, onPick, first }: { seriesId: string; actionKey: string; actingName: string; onPick: (id: string) => void; first?: boolean }) {
+  const { championById } = useApp();
+  const [f, setF] = useState<Forecast | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    setErr(null);
+    api.forecast(seriesId).then((x) => live && setF(x), (e: Error) => live && (setF(null), setErr(e.message)));
+    return () => {
+      live = false;
+    };
+  }, [seriesId, actionKey]);
+  if (err) return <p className="dim small" style={{ marginTop: 14 }}>Pro-data forecast unavailable: {err}</p>;
+  if (!f) return null;
+  const top = f.predictions[0]?.p ?? 1;
+  const pct = (x?: number) => (x === undefined ? "—" : `${Math.round(x * 100)}%`);
+  return (
+    <div className={`forecast ${first ? "first" : ""}`}>
+      <div className="row between" style={{ alignItems: "baseline" }}>
+        <h4>What pros in this seat {f.type} next</h4>
+        <span className="eyebrow">learned · real drafts</span>
+      </div>
+      <div className="fc-list">
+        {f.predictions.slice(0, 6).map((x) => (
+          <button key={x.championId} className="fc-row" onClick={() => onPick(x.championId)} title={`${(x.p * 100).toFixed(1)}% probability`}>
+            <ChampIcon id={x.championId} size={26} />
+            <span className="fc-name">{championById.get(x.championId)?.name ?? x.championId}</span>
+            <span className="fc-bar"><span style={{ width: `${(x.p / top) * 100}%` }} /></span>
+            <span className="mono small">{(x.p * 100).toFixed(1)}%</span>
+          </button>
+        ))}
+      </div>
+      <p className="dim small" style={{ margin: "8px 0 0" }}>
+        {actingName}: {f.coverage.actingPlayersInProData}/5 players found in pro data{f.coverage.teamInProData ? "" : ", team history not found"}. On {f.backtest.testGames.toLocaleString()} unseen 2026 pro drafts the real {f.type} was this model's top
+        choice {pct(f.backtest.hit1)} of the time, in its top 5 {pct(f.backtest.hit5)}, top 10 {pct(f.backtest.hit10)}.
+      </p>
     </div>
   );
 }

@@ -81,6 +81,27 @@ describe("pro data API", () => {
     expect(l.attribution).toMatch(/CC BY-SA/);
   });
 
+  it("forecasts the acting team's next action with the learned model", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "burnline-pro-"));
+    writeFileSync(path.join(dir, "games.json"), JSON.stringify(games()));
+    const model = { features: ["ownComfort", "presence"], weights: [2, 1] };
+    writeFileSync(path.join(dir, "draft-model.json"), JSON.stringify({ model: { pick: model, ban: model }, results: { ban: { "Burnline model": { all: { hit1: 0.1, hit5: 0.4, hit10: 0.6 } } } }, testGames: 9 }));
+    const a = await buildApp({ store: new Store(":memory:"), catalog, ai: { enabled: false, model: "x" }, pro: new ProData(dir) });
+    const owls = (await a.inject({ method: "POST", url: "/api/pro/import", payload: { name: "Sky Owls" } })).json().team;
+    const crabs = (await a.inject({ method: "POST", url: "/api/pro/import", payload: { name: "Rock Crabs" } })).json().team;
+    const s = (await a.inject({ method: "POST", url: "/api/series", payload: { name: "t", teamAId: owls.id, teamBId: crabs.id, bestOf: 3, fearless: "hard" } })).json();
+    expect((await a.inject({ url: `/api/series/${s.id}/forecast` })).statusCode).toBe(409);
+    await a.inject({ method: "POST", url: `/api/series/${s.id}/games`, payload: { blueTeamId: owls.id } });
+    const f = (await a.inject({ url: `/api/series/${s.id}/forecast` })).json();
+    expect(f.type).toBe("ban");
+    expect(f.teamId).toBe(owls.id);
+    expect(f.coverage).toEqual({ actingPlayersInProData: 5, opponentPlayersInProData: 5, teamInProData: true });
+    expect(f.backtest).toEqual({ testGames: 9, hit1: 0.1, hit5: 0.4, hit10: 0.6 });
+    const total = f.predictions.reduce((x: number, y: { p: number }) => x + y.p, 0);
+    expect(total).toBeLessThanOrEqual(1.000001);
+    expect(f.predictions[0].p).toBeGreaterThanOrEqual(f.predictions[1].p);
+  });
+
   it("returns 503 when the data is missing", async () => {
     const a = await buildApp({ store: new Store(":memory:"), catalog, ai: { enabled: false, model: "x" } });
     expect((await a.inject({ url: "/api/pro/ledger" })).statusCode).toBe(503);

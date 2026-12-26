@@ -162,6 +162,7 @@ export const api = {
   proStatus: () => req<{ available: boolean; games?: number; teams?: number; attribution?: string }>("GET", "/api/pro/status"),
   proLedger: (team = "Cloud9") =>
     req<{ matchId: string; tournament: string; date: string; teams: string[]; distinctChampions: number; games: Array<{ game: number; blue: string; red: string; winner: "blue" | "red"; picks: string[] }>; attribution: string }>("GET", `/api/pro/ledger?team=${encodeURIComponent(team)}`),
+  forecast: (seriesId: string) => req<Forecast>("GET", `/api/series/${seriesId}/forecast`),
   proTeams: (q: string) => req<Array<{ name: string; games: number; wins: number; lastPlayed: string; leagues: string[] }>>("GET", `/api/pro/teams?q=${encodeURIComponent(q)}`),
   proImport: (name: string) => req<{ team: Team; dropped: string[]; updated: boolean }>("POST", "/api/pro/import", { name }),
   setupStatus: () => req<SetupStatus>("GET", "/api/setups/status"),
@@ -171,3 +172,13 @@ export const api = {
   formation: (id: string, kind: ObjectiveKind, moment: "spawn" | "play") =>
     req<Formation>("GET", `/api/setups/teams/${encodeURIComponent(id)}/formation?kind=${kind}&moment=${moment}`),
 };
+
+export interface Forecast {
+  gameNumber: number;
+  step: number;
+  type: "pick" | "ban";
+  teamId: string;
+  predictions: Array<{ championId: string; p: number }>;
+  coverage: { actingPlayersInProData: number; opponentPlayersInProData: number; teamInProData: boolean };
+  backtest: { testGames: number; hit1?: number; hit5?: number; hit10?: number };
+}

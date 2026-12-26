@@ -287,6 +287,15 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     return { gameNumber: g.number, recommendations: recommend(buildContext(s, g, seriesTeams(s), mergeWeights(weights)), limit) };
   });
 
+  app.get<{ Params: { id: string } }>("/api/series/:id/forecast", async (req) => {
+    const s = getSeriesOr404(req.params.id);
+    const g = s.games[s.games.length - 1];
+    if (!g || g.winnerTeamId || isDraftComplete(g)) throw new HttpError(409, "No draft in progress");
+    const f = deps.pro?.forecast(s, g, seriesTeams(s), [...champIds]);
+    if (!f) throw new HttpError(503, "Draft model not available: run npm run pro:backtest");
+    return f;
+  });
+
   app.post<{ Params: { id: string } }>("/api/series/:id/simulate", async (req) => {
     const s = getSeriesOr404(req.params.id);
     const { weights, iterations, seed } = parse(

@@ -17,7 +17,8 @@
     "grid:setups": "tsx tools/grid/build-setups.ts",
     "grid:build": "tsx tools/grid/extract.ts && tsx tools/grid/build-setups.ts",
     "pro:fetch": "tsx tools/leaguepedia/fetch.ts",
-    "pro:compile": "tsx tools/leaguepedia/compile.ts"
+    "pro:compile": "tsx tools/leaguepedia/compile.ts",
+    "pro:backtest": "tsx tools/predict/backtest.ts"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",

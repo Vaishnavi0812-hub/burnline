@@ -10,11 +10,13 @@ Under (hard) Fearless Draft, a champion picked in one game of a Bo3/Bo5 is unava
 
 | Workflow | What the coach gets |
 |---|---|
+| **Objective setups** | From official GRID positional data (1,682 pro games): how many players each team commits to every dragon, grub, herald, Atakhan, baron and elder spawn, which role is absent, and expected objective control (xObj) before and after the setup. Held-out AUC 0.783 vs 0.720 for gold alone. Replay any instance on the map. |
+| **Next pick/ban forecast** | A conditional-logit model trained on 2025 pro drafts. On all 2026 drafts it has the real pick in its top 5 48.5% of the time (meta baseline 30.5%). See [docs/DRAFT_PREDICTION.md](docs/DRAFT_PREDICTION.md). |
 | **Live draft board** | Run the 20-step tournament draft (both sides) in real time. Fearless-locked champions are shown as burned. Each recommendation is decomposed into *comfort now*, *deny this game*, *deny rest of series* and *our future cost*, with plain-language reasons. Tunable weights. |
 | **Series plan** | Seeded Monte Carlo simulation of the rest of the series: probability each game is played, pool-exhaustion risk per player per game, draft comfort by game, and the **steal risk** on each of our comfort picks (chance the opponent picks it first and burns it for us). |
 | **Scouting** | Per-player comfort runway vs games left, top-3 dependency, burned champions, **denial targets** (champions whose loss costs the opponent the most future comfort), flex threats, burn ledger. |
 | **Pre-game brief** | A brief written only from the computed analysis packet: by Claude when credentials are available, otherwise by a deterministic template using the same numbers. The packet is viewable. |
-| **Rosters & pools** | Edit pools with S/A/B/C tiers, import CSV, or import official **GRID** match data (per-player champion records → suggested tiers). |
+| **Rosters & pools** | Import any of 202 pro teams (roster + pools from public pro games), edit tiers, or import CSV. |
 
 ### The model, in one line
 

@@ -512,3 +512,13 @@ table.data td { padding: 7px 8px; border-bottom: 1px solid var(--line); }
 .ledger-visual .lv-split { margin-left: 6px; }
 .ledger-visual .lv-win { font-size: 10px; color: var(--text-3); text-align: right; }
 tr.small-n td { opacity: 0.45; }
+.forecast { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.forecast h4 { margin: 0 0 8px; font-size: 13px; }
+.fc-list { display: flex; flex-direction: column; gap: 3px; }
+.fc-row { display: grid; grid-template-columns: 26px 96px 1fr 44px; gap: 8px; align-items: center; padding: 3px 4px; border-radius: 7px; background: none; border: 0; color: inherit; cursor: pointer; text-align: left; }
+.fc-row:hover { background: var(--surface-2); }
+.fc-name { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fc-bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.fc-bar > span { display: block; height: 100%; border-radius: 3px; background: var(--sky); }
+.forecast.first { margin: 0 0 16px; padding: 0 0 14px; border-top: 0; border-bottom: 1px solid var(--line); }
+.rec-sub { margin: 0 0 8px; font-size: 13px; }
