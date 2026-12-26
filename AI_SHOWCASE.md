@@ -55,3 +55,7 @@ Burnline was built with AI coding agents working from a single brief:
 ### Data and privacy rules applied to AI tools
 
 The GRID data licence requires turning on any opt-out of training on or retaining inputs in AI tools. The brief's packet contains only derived statistics, never raw GRID files. Users of the AI brief should run it under an Anthropic organisation configured accordingly.
+
+## 3. Built with Junie
+
+The team's Junie sessions in WebStorm / IntelliJ IDEA, task by task from [.junie/tasks.md](.junie/tasks.md): the prompt, what Junie changed, what was corrected by hand.

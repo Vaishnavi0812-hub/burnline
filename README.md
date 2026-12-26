@@ -110,6 +110,7 @@ npm run typecheck    # strict TypeScript (noUncheckedIndexedAccess) across engin
 
 ## JetBrains
 
+* [`.junie/tasks.md`](.junie/tasks.md): the scoped tasks the team runs with Junie in the IDE, each with acceptance checks.
 * [`.junie/guidelines.md`](.junie/guidelines.md): guidelines for Junie, JetBrains' coding agent. They cover the architecture, the commands and the invariants: no fabricated data, GRID data never committed, a pure engine, explainable scores.
 * [`.run/`](.run): shared WebStorm and IntelliJ IDEA run configurations for the dev servers, the tests and the production build.
 * [`http/`](http): the HTTP Client suite above.

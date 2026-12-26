@@ -43,28 +43,29 @@ The result covers both Category 2 blueprints, macro scouting and draft managemen
 ## 3. Judge-level self-assessment
 
 **Strengths**
-- **Novelty.** Objective-setup scouting from official positional data is not done by public tools or by other entries we found, and xObj gives it a measurable payoff: held-out AUC rises from 0.720 to 0.783.
-- **Evidence.** Each model has a time-split evaluation, baselines and calibration, and the negative results are published:
-  - the Fearless-rank features add nothing to the draft forecast;
-  - the win cost of burned comfort is not significant.
+- **Novelty.** Objective-setup scouting from official positional data is not done by public tools or by other entries we found. It is both measured and prescriptive:
+  - **Measured:** xObj gains held-out AUC 0.720 → 0.783.
+  - **Prescriptive:** the counter-setup planner says how many players to bring against a given opponent, validated with AUC 0.635 on 2026 spawns.
+- **Evidence first.** Every model is time-split, compared with baselines and published with its numbers. Ideas that failed the test were left out of the product, and the evidence is kept:
+  - matchup and synergy win rates (AUC 0.49 on 2026 games): [DRAFT_STRENGTH.md](DRAFT_STRENGTH.md);
+  - Fearless-rank features in the forecast.
 - **Real data throughout.** The app opens on a real Cloud9 vs Team Liquid series. Its findings about Cloud9 come with n and z.
-- **Engineering.** Pure shared engine, strict TypeScript, 42 tests, a JetBrains HTTP Client suite and reproducible pipelines.
+- **Deployable without breaking the data licence.** There is a token-gated judge demo, an image that never contains GRID data, and a server that refuses that data on a public address with no token.
+- **Engineering.** Pure shared engine, strict TypeScript, 50 tests, a JetBrains HTTP Client suite and reproducible pipelines.
 
-**Weaknesses and what could beat us**
-1. **The JetBrains evidence depends on real IDE use by the team.** `.junie/`, `.run/` and `http/` exist, but development must continue in WebStorm or IntelliJ with Junie and be described honestly. This is a Stage One pass/fail item.
-2. **The setup analysis can't be hosted publicly,** because the GRID data licence forbids it. Judges see it in the video or run it locally. Only the Leaguepedia-based features can go on a public demo.
-3. **Draft value is comfort-only.** There are no matchup or synergy terms. The forecast reaches 48.5% top-5, which is useful but not oracle-like.
-4. **Setups are descriptive, not prescriptive.** We show the trade a team made but don't yet recommend a setup.
-5. **No authentication or multi-tenancy.**
+**Risks the team still owns**
+1. **JetBrains use.** This is a Stage One pass/fail item, and it can only be done by the team. Development must continue in WebStorm or IntelliJ with Junie; [.junie/tasks.md](../.junie/tasks.md) lists five real tasks for that. Each must be recorded honestly in `AI_SHOWCASE.md`.
+2. **The demo must be deployed by the team** on an account they control, with the token given to judges only ([DEPLOY.md](DEPLOY.md)).
 
 ## 4. Before submission (owner: team)
-1. Continue development in WebStorm or IntelliJ IDEA with Junie, commit `.idea/` shared settings, and record how Junie was used in `AI_SHOWCASE.md`.
-2. Configure Anthropic credentials with data retention set as the GRID licence requires, and check brief quality on the C9 vs TL series.
-3. Record the under-3-minute video:
-   1. the C9 setup findings;
-   2. a dragon replay;
-   3. the xObj model card;
+1. Open the repo in WebStorm or IntelliJ IDEA, run Junie on `.junie/tasks.md`, commit as you go, and commit the `.idea/` shared settings.
+2. Deploy the judge demo ([DEPLOY.md](DEPLOY.md)) and put the URL and token in the Devpost testing instructions.
+3. Configure Anthropic credentials with data retention set as the GRID licence requires, and check brief quality on the C9 vs TL series.
+4. Record the under-3-minute video:
+   1. Cloud9's setup findings;
+   2. the counter-setup panel;
+   3. a dragon replay;
    4. the Fearless ledger;
    5. a live draft with the forecast;
    6. the brief.
-4. Fill in the Devpost form: category 2, repo URL, video, the JetBrains tools used.
+5. Fill in the Devpost form: category 2, repo URL, video, the JetBrains tools used.
