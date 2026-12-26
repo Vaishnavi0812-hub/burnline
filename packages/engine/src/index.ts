@@ -6,3 +6,5 @@ export * from "./simulate.js";
 export * from "./scout.js";
 export * from "./demo.js";
 export * from "./pro.js";
+export * from "./logistic.js";
+export * from "./setups.js";
